@@ -8,7 +8,7 @@ import (
 	"github.com/veltylabs/supply_manager/ui"
 
 	. "webtyp.com/dom"
-	"webtyp.com/events/mock"
+	"webtyp.com/events/inprocess"
 	. "webtyp.com/html"
 	"webtyp.com/orm"
 	"webtyp.com/router/loopback"
@@ -25,7 +25,7 @@ func main() {
 		panic(err)
 	}
 	db := orm.New(mem.New())
-	broker := &mock.Broker{}
+	broker := &inprocess.Broker{}
 
 	pm, err := supplymanager.New(db, supplymanager.Deps{IDs: ids, Publisher: broker})
 	if err != nil {

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"webtyp.com/events"
-	"webtyp.com/events/mock"
+	"webtyp.com/events/inprocess"
 	"webtyp.com/notify"
 	"webtyp.com/orm"
 	"webtyp.com/stock"
@@ -29,7 +29,7 @@ func TestAlerts(t *testing.T) {
 	})
 
 	t.Run("Below minimum", func(t *testing.T) {
-		broker := &mock.Broker{}
+		broker := &inprocess.Broker{}
 		m, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{
 			IDs:       &testIDGen{},
 			Publisher: broker,
@@ -92,7 +92,7 @@ func TestAlerts(t *testing.T) {
 	})
 
 	t.Run("ReviewExpiring", func(t *testing.T) {
-		broker := &mock.Broker{}
+		broker := &inprocess.Broker{}
 		m, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{
 			IDs:       &testIDGen{},
 			Publisher: broker,
