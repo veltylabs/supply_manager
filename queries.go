@@ -189,28 +189,3 @@ func (m *Module) ListLocations(search, after string, limit int64) ([]SupplyLocat
 	}
 	return out, nil
 }
-
-// compareText ordena dos cadenas por orden de bytes.
-func compareText(a, b string) int {
-	switch {
-	case a < b:
-		return -1
-	case a > b:
-		return 1
-	}
-	return 0
-}
-
-// page devuelve el segmento desde offset, con una longitud máxima de limit; limit 0 = hasta el final.
-func page[T any](list []T, offset, limit int) []T {
-	if offset > 0 {
-		if offset >= len(list) {
-			return nil
-		}
-		list = list[offset:]
-	}
-	if limit > 0 && len(list) > limit {
-		list = list[:limit]
-	}
-	return list
-}

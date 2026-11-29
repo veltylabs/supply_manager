@@ -169,7 +169,7 @@ func TestListItems_PagedAndFiltered(t *testing.T) {
 	b := supplymanager.SupplyItem{TenantId: testTenant, Sku: "2", Name: "B", Unit: "BOX", IsActive: true}
 	b, _ = m.CreateItem(b)
 	c := supplymanager.SupplyItem{TenantId: testTenant, Sku: "3", Name: "C", Unit: "BOX", IsActive: true}
-	c, _ = m.CreateItem(c)
+	_, _ = m.CreateItem(c)
 
 	_ = m.DeactivateItem(testTenant, b.Id)
 
@@ -334,7 +334,7 @@ func TestListItems_ListAcceptsListArgs(t *testing.T) {
 	a := supplymanager.SupplyItem{TenantId: testTenant, Sku: "1", Name: "A", Unit: "BOX", IsActive: true}
 	a, _ = m.CreateItem(a)
 	b := supplymanager.SupplyItem{TenantId: testTenant, Sku: "2", Name: "B", Unit: "BOX", IsActive: true}
-	b, _ = m.CreateItem(b)
+	_, _ = m.CreateItem(b)
 
 	var items supplymanager.SupplyItemList
 	if err := call(t, c, supplymanager.OpListItems, &view.ListArgs{Limit: 1}, &items); err != nil || len(items) != 1 {
@@ -356,7 +356,7 @@ func TestListLocations_ListAcceptsListArgs(t *testing.T) {
 	a := supplymanager.SupplyLocation{TenantId: testTenant, Name: "A", IsActive: true}
 	a, _ = m.CreateLocation(a)
 	b := supplymanager.SupplyLocation{TenantId: testTenant, Name: "B", IsActive: true}
-	b, _ = m.CreateLocation(b)
+	_, _ = m.CreateLocation(b)
 
 	var locs supplymanager.SupplyLocationList
 	if err := call(t, c, supplymanager.OpListLocations, &view.ListArgs{Limit: 1}, &locs); err != nil || len(locs) != 1 {
