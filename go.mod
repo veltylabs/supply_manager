@@ -8,7 +8,7 @@ require (
 	webtyp.com/events v0.1.15
 	webtyp.com/fmt v1.0.5
 	webtyp.com/input v0.2.8
-	webtyp.com/lang v0.1.23
+	webtyp.com/lang v0.1.24
 	webtyp.com/model v0.2.27
 	webtyp.com/money v0.2.15
 	webtyp.com/msgtype v0.1.2
