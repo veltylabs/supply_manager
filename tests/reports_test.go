@@ -41,7 +41,7 @@ func TestListLowStock(t *testing.T) {
 	future := time.NowUnix() + 30*time.Day
 
 	newItem(t, m, "nomin") // an item without minimum: never low
-	if _, err := m.CreateItem(supplymanager.SupplyItem{
+	if _, err := m.ImportItem(supplymanager.SupplyItem{
 		TenantId: testTenant, Sku: "withmin", Name: "With minimum", Unit: supplymanager.UnitBox, IsActive: true, MinQuantity: 10,
 	}); err != nil {
 		t.Fatal(err)

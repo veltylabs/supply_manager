@@ -1,42 +1,64 @@
 package tests
 
 import (
-	"webtyp.com/model"
 	"testing"
 
-	"webtyp.com/time"
-
 	supplymanager "github.com/veltylabs/supply_manager"
+	"webtyp.com/crud"
+	"webtyp.com/model"
+	"webtyp.com/orm"
+	"webtyp.com/router"
 	"webtyp.com/stock"
+	"webtyp.com/storage/mem"
+	"webtyp.com/time"
 )
 
 // roomLocation creates an active location that supplies roomId.
 func roomLocation(t *testing.T, m *supplymanager.Module, name, roomId string) supplymanager.SupplyLocation {
 	t.Helper()
-	l, err := m.CreateLocation(supplymanager.SupplyLocation{TenantId: testTenant, Name: name, RoomId: roomId, IsActive: true})
+	l, err := m.ImportLocation(supplymanager.SupplyLocation{TenantId: testTenant, Name: name, RoomId: roomId, IsActive: true})
 	if err != nil {
-		t.Fatalf("CreateLocation(%s): %v", name, err)
+		t.Fatalf("ImportLocation(%s): %v", name, err)
 	}
 	return l
 }
 
 func TestLocation_ARoomIsSuppliedByOneActiveLocation(t *testing.T) {
-	m := newModule(t)
+	db := orm.New(mem.New())
+	ids := &testIDGen{}
+	m, err := supplymanager.New(db, supplymanager.Deps{TenantID: testTenant, IDs: ids})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m2, err := supplymanager.New(db, supplymanager.Deps{TenantID: "tenant-2", IDs: ids})
+	if err != nil {
+		t.Fatal(err)
+	}
 	roomLocation(t, m, "Box 1 shelf", "room-1")
 
-	if _, err := m.CreateLocation(supplymanager.SupplyLocation{TenantId: testTenant, Name: "Other shelf", RoomId: "room-1", IsActive: true}); model.KindOf(err) != model.ErrorConflict {
+	if _, err := m.ImportLocation(supplymanager.SupplyLocation{TenantId: testTenant, Name: "Other shelf", RoomId: "room-1", IsActive: true}); model.KindOf(err) != model.ErrorConflict {
 		t.Errorf("second active location for the same room: got %v, want ErrRoomTaken", err)
 	}
-	if _, err := m.CreateLocation(supplymanager.SupplyLocation{TenantId: testTenant, Name: "Old shelf", RoomId: "room-1", IsActive: false}); err != nil {
+	if _, err := m.ImportLocation(supplymanager.SupplyLocation{TenantId: testTenant, Name: "Old shelf", RoomId: "room-1", IsActive: false}); err != nil {
 		t.Errorf("an inactive location may name a taken room: %v", err)
 	}
-	if _, err := m.CreateLocation(supplymanager.SupplyLocation{TenantId: "tenant-2", Name: "Box 1 shelf", RoomId: "room-1", IsActive: true}); err != nil {
+	if _, err := m2.ImportLocation(supplymanager.SupplyLocation{TenantId: "tenant-2", Name: "Box 1 shelf", RoomId: "room-1", IsActive: true}); err != nil {
 		t.Errorf("another tenant's room is another room: %v", err)
 	}
 	other := newLocation(t, m, "Store")
-	other.RoomId = "room-1"
-	if _, err := m.UpdateLocation(other); model.KindOf(err) != model.ErrorConflict {
-		t.Errorf("update onto a taken room: got %v, want ErrRoomTaken", err)
+	var updErr error
+	crud.LoopbackActingAs(nil, "u1", m).Call(
+		router.Operation{Module: supplymanager.ModelName, Entity: "supply_location", Action: model.Update},
+		&crud.UpdateArgs{
+			IDs:    []string{other.Id},
+			Fields: []string{"room_id"},
+			Record: &supplymanager.SupplyLocation{RoomId: "room-1"},
+		},
+		nil,
+		func(e error) { updErr = e },
+	)
+	if model.KindOf(updErr) != model.ErrorConflict {
+		t.Errorf("update onto a taken room: got %v, want ErrRoomTaken", updErr)
 	}
 }
 

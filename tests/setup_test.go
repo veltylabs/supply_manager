@@ -32,12 +32,12 @@ func newModule(t *testing.T) *supplymanager.Module {
 // newItem creates an active item and fails the test if it cannot.
 func newItem(t *testing.T, m *supplymanager.Module, sku string) supplymanager.SupplyItem {
 	t.Helper()
-	p, err := m.CreateItem(supplymanager.SupplyItem{
+	p, err := m.ImportItem(supplymanager.SupplyItem{
 		TenantId: testTenant, Sku: sku, Name: "Item " + sku, Unit: supplymanager.UnitBox,
 		IsActive: true,
 	})
 	if err != nil {
-		t.Fatalf("CreateItem(%s): %v", sku, err)
+		t.Fatalf("ImportItem(%s): %v", sku, err)
 	}
 	return p
 }
@@ -45,9 +45,9 @@ func newItem(t *testing.T, m *supplymanager.Module, sku string) supplymanager.Su
 // newLocation creates an active location and fails the test if it cannot.
 func newLocation(t *testing.T, m *supplymanager.Module, name string) supplymanager.SupplyLocation {
 	t.Helper()
-	l, err := m.CreateLocation(supplymanager.SupplyLocation{TenantId: testTenant, Name: name, IsActive: true})
+	l, err := m.ImportLocation(supplymanager.SupplyLocation{TenantId: testTenant, Name: name, IsActive: true})
 	if err != nil {
-		t.Fatalf("CreateLocation(%s): %v", name, err)
+		t.Fatalf("ImportLocation(%s): %v", name, err)
 	}
 	return l
 }

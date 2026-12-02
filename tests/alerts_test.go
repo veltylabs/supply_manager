@@ -31,6 +31,7 @@ func TestAlerts(t *testing.T) {
 	t.Run("Below minimum", func(t *testing.T) {
 		broker := &inprocess.Broker{}
 		m, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{
+			TenantID:  testTenant,
 			IDs:       &testIDGen{},
 			Publisher: broker,
 			AlertArea: "supplies_area",
@@ -44,7 +45,7 @@ func TestAlerts(t *testing.T) {
 			alerts = append(alerts, e.Payload.(*notify.Alert))
 		})
 
-		item, err := m.CreateItem(supplymanager.SupplyItem{
+		item, err := m.ImportItem(supplymanager.SupplyItem{
 			TenantId: testTenant, Sku: "i1", Name: "Item i1", Unit: supplymanager.UnitBox,
 			IsActive: true, MinQuantity: 10,
 		})
@@ -94,6 +95,7 @@ func TestAlerts(t *testing.T) {
 	t.Run("ReviewExpiring", func(t *testing.T) {
 		broker := &inprocess.Broker{}
 		m, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{
+			TenantID:  testTenant,
 			IDs:       &testIDGen{},
 			Publisher: broker,
 			AlertArea: "supplies_area",
@@ -154,6 +156,7 @@ func TestAlerts(t *testing.T) {
 
 		// Run again with no expiring
 		m2, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{
+			TenantID:  testTenant,
 			IDs:       &testIDGen{},
 			Publisher: broker,
 			AlertArea: "supplies_area",

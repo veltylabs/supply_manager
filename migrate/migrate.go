@@ -7,8 +7,8 @@ import (
 	"webtyp.com/ddl"
 )
 
-// Migrate creates the five tables in foreign-key order: item and location first, then the batch that references the
-// item, then the stock level and the movement that reference location and batch.
+// Migrate crea las tablas en orden de claves foráneas: artículos y ubicaciones primero,
+// luego los lotes que referencian artículos, y finalmente niveles de stock, movimientos y operaciones.
 func Migrate(conn ddl.Execer, ddlCompiler ddl.Compiler) error {
 	// Sync y no CreateTable: crea la tabla que falta y además agrega las columnas que un modelo
 	// ganó, así un campo nuevo llega a una base ya instalada. Flujo: https://github.com/webtyp/ddl/blob/main/docs/diagrams/SYNC_FLOW.md
@@ -18,5 +18,6 @@ func Migrate(conn ddl.Execer, ddlCompiler ddl.Compiler) error {
 		&supplymanager.SupplyBatch{},
 		&supplymanager.SupplyStockLevel{},
 		&supplymanager.SupplyMovement{},
+		&supplymanager.SupplyOperation{},
 	)
 }

@@ -3,11 +3,12 @@
 package supplymanager
 
 import (
-	"webtyp.com/model"
 	"testing"
 
+	"webtyp.com/crud"
 	"webtyp.com/events/inprocess"
 	"webtyp.com/fmt"
+	"webtyp.com/model"
 	"webtyp.com/orm"
 	"webtyp.com/stock"
 	"webtyp.com/storage/mem"
@@ -22,16 +23,16 @@ func (g *countingIDs) NewID() string {
 }
 
 func TestApplyToLevel_StaleRevisionIsAConflict(t *testing.T) {
-	m, err := New(orm.New(mem.New()), Deps{IDs: &countingIDs{}, Publisher: &inprocess.Broker{}})
-	if err != nil {
-		t.Fatal(err)
-	}
 	const tenant = "t1"
-	p, err := m.CreateItem(SupplyItem{TenantId: tenant, Sku: "p1", Name: "P", Unit: UnitBox, IsActive: true})
+	m, err := New(orm.New(mem.New()), Deps{TenantID: tenant, IDs: &countingIDs{}, Publisher: &inprocess.Broker{}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	l, err := m.CreateLocation(SupplyLocation{TenantId: tenant, Name: "Store", IsActive: true})
+	p, err := m.ImportItem(SupplyItem{TenantId: tenant, Sku: "p1", Name: "P", Unit: UnitBox, IsActive: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	l, err := m.ImportLocation(SupplyLocation{TenantId: tenant, Name: "Store", IsActive: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,17 +45,17 @@ func TestApplyToLevel_StaleRevisionIsAConflict(t *testing.T) {
 		t.Fatalf("one level expected: %v, %v", stocks, err)
 	}
 	level := stocks[0]
-	read := level.Revision // what a concurrent writer read
+	read := level.Revision // lo que leyó un escritor concurrente
 
-	// somebody else changes the item first: the revision moves on
-	err = m.db.Tx(func(tx *orm.DB) error { return applyToLevel(tx, &level, read, stock.In, 1, time.NowNano()) })
+	// otro escritor cambia el nivel primero: la revisión avanza
+	err = m.store.Atomic(func(tx crud.Tx) error { return applyToLevel(tx, &level, read, stock.In, 1, time.NowNano()) })
 	if err != nil {
 		t.Fatalf("the first writer must succeed: %v", err)
 	}
 
-	// the second writer still holds the old revision
+	// el segundo escritor todavía tiene la revisión vieja
 	stale := level
-	err = m.db.Tx(func(tx *orm.DB) error { return applyToLevel(tx, &stale, read, stock.In, 1, time.NowNano()) })
+	err = m.store.Atomic(func(tx crud.Tx) error { return applyToLevel(tx, &stale, read, stock.In, 1, time.NowNano()) })
 	if model.KindOf(err) != model.ErrorConflict {
 		t.Errorf("a stale revision: got %v, want ErrConflict", err)
 	}

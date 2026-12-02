@@ -3,7 +3,7 @@ package ui
 import (
 	supplymanager "github.com/veltylabs/supply_manager"
 	"webtyp.com/lang"
-	"webtyp.com/router"
+	"webtyp.com/model"
 	"webtyp.com/view"
 )
 
@@ -14,7 +14,8 @@ const (
 )
 
 // Screens declara las pantallas que este módulo ofrece al menú de la app.
-func Screens(caller router.Caller) []view.Screen {
+func Screens(d view.BrowserDeps) []view.Screen {
+	caller := d.Caller
 	return []view.Screen{{
 		ID:    ID,
 		Label: Label,
@@ -25,14 +26,14 @@ func Screens(caller router.Caller) []view.Screen {
 				ID:         ID + ".items",
 				Label:      "Artículos",
 				Icon:       string(IconItems),
-				Permission: "supply_item",
+				Permission: model.ResourceOf(&supplymanager.SupplyItemModel),
 				Presenter:  supplymanager.NewItemView(caller, view.WithDescription(descItems)),
 			},
 			{
 				ID:         ID + ".locations",
 				Label:      "Ubicaciones",
 				Icon:       string(IconLocations),
-				Permission: "supply_location",
+				Permission: model.ResourceOf(&supplymanager.SupplyLocationModel),
 				Presenter:  supplymanager.NewLocationView(caller, view.WithDescription(descLocations)),
 			},
 		},

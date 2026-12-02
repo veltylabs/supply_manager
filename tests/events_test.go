@@ -15,7 +15,7 @@ import (
 
 func TestEvents_OnePerMovement(t *testing.T) {
 	broker := &inprocess.Broker{}
-	m, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{IDs: &testIDGen{}, Publisher: broker})
+	m, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{TenantID: testTenant, IDs: &testIDGen{}, Publisher: broker})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestEvents_NilPublisherIsSilent(t *testing.T) {
 
 func TestEvents_FailedOperationPublishesNothing(t *testing.T) {
 	broker := &inprocess.Broker{}
-	m, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{IDs: &testIDGen{}, Publisher: broker})
+	m, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{TenantID: testTenant, IDs: &testIDGen{}, Publisher: broker})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestCostFacts_OnlyWithScopeAndCost(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	m, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{IDs: &testIDGen{}, Publisher: broker})
+	m, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{TenantID: testTenant, IDs: &testIDGen{}, Publisher: broker})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +135,7 @@ func TestCostFacts_OnlyWithScopeAndCost(t *testing.T) {
 	}
 
 	// output of a batch with cost 0 and MoneyScope: "x"
-	m2, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{IDs: &testIDGen{}, Publisher: broker, MoneyScope: "x"})
+	m2, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{TenantID: testTenant, IDs: &testIDGen{}, Publisher: broker, MoneyScope: "x"})
 	if err != nil {
 		t.Fatalf("setup: %v", err)
 	}
@@ -155,7 +155,7 @@ func TestCostFacts_OnlyWithScopeAndCost(t *testing.T) {
 	}
 
 	// transfer and entry with cost and scope
-	m3, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{IDs: &testIDGen{}, Publisher: broker, MoneyScope: "x"})
+	m3, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{TenantID: testTenant, IDs: &testIDGen{}, Publisher: broker, MoneyScope: "x"})
 	if err != nil {
 		t.Fatalf("setup: %v", err)
 	}

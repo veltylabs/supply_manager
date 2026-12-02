@@ -1,4 +1,4 @@
-// Package seed loads demo data through the module's own methods, so every item is validated like a real one.
+// Package seed carga datos semilla de demostración a través de los métodos de importación y stock del módulo.
 package seed
 
 import (
@@ -7,7 +7,7 @@ import (
 	"webtyp.com/time"
 )
 
-// Data is what Load created, for the demos that build on it.
+// Data es lo que Load creó, para las demos que construyen sobre ello.
 type Data struct {
 	Locations []supplymanager.SupplyLocation
 	Items     []supplymanager.SupplyItem
@@ -17,19 +17,18 @@ const (
 	locStore = "Bodega"
 	locRoom  = "Box 1"
 
-	expiryDays   = 365 // the syringes expire within a year
-	syringeCost  = 120 // whole pesos per unit
+	expiryDays   = 365 // las jeringas vencen en un año
+	syringeCost  = 120 // pesos enteros por unidad
 	demoQuantity = 100
 )
 
-// Load creates two locations, three items and one batch of each received in the store: the gloves without lot, the
-// syringes with a lot, an expiry date and a cost, the gauze with a lot and no expiry.
+// Load crea dos ubicaciones, tres artículos y un lote de cada uno recibido en la bodega.
 func Load(m *supplymanager.Module, tenantID string) (Data, error) {
 	data := Data{}
 	for _, name := range []string{locStore, locRoom} {
-		created, err := m.CreateLocation(supplymanager.SupplyLocation{TenantId: tenantID, Name: name, IsActive: true})
+		created, err := m.ImportLocation(supplymanager.SupplyLocation{TenantId: tenantID, Name: name, IsActive: true})
 		if err != nil {
-			return data, fmt.Err("seed: CreateLocation", name, err)
+			return data, fmt.Err("seed: ImportLocation", name, err)
 		}
 		data.Locations = append(data.Locations, created)
 	}
@@ -40,9 +39,9 @@ func Load(m *supplymanager.Module, tenantID string) (Data, error) {
 		{TenantId: tenantID, Sku: "GASA", Name: "Gasa estéril", Unit: supplymanager.UnitBox, IsActive: true},
 	}
 	for _, it := range items {
-		created, err := m.CreateItem(it)
+		created, err := m.ImportItem(it)
 		if err != nil {
-			return data, fmt.Err("seed: CreateItem", it.Sku, err)
+			return data, fmt.Err("seed: ImportItem", it.Sku, err)
 		}
 		data.Items = append(data.Items, created)
 	}

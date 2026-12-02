@@ -6,16 +6,19 @@ import (
 
 	"webtyp.com/ddl"
 	"webtyp.com/model"
+	"webtyp.com/storage"
+	"webtyp.com/storage/mem"
 
 	supplymanager "github.com/veltylabs/supply_manager"
 	"github.com/veltylabs/supply_manager/migrate"
 )
 
-// migrateConn is the database the migration sees: Exec does nothing, and
-// TableColumns answers which columns each table already has.
+// migrateConn es la base de datos que ve la migración: Exec no hace nada para DDL vacío, y
+// TableColumns responde qué columnas tiene ya cada tabla.
 type migrateConn struct {
-	existing  []tableColumns
-	failTable string
+	storage.Conn // mem: ddl reconstruye text_search a través de ella
+	existing     []tableColumns
+	failTable    string
 }
 
 type tableColumns struct {
@@ -25,7 +28,12 @@ type tableColumns struct {
 
 var errIntrospect = errors.New("introspection failed")
 
-func (c *migrateConn) Exec(string, ...any) error { return nil }
+func (c *migrateConn) Exec(query string, args ...any) (storage.Result, error) {
+	if query == "" { // en lo que recordingCompiler compila cada sentencia DDL
+		return storage.Affected(0), nil
+	}
+	return c.Conn.Exec(query, args...)
+}
 
 func (c *migrateConn) TableColumns(table string) ([]string, error) {
 	if table == c.failTable {
@@ -39,23 +47,36 @@ func (c *migrateConn) TableColumns(table string) ([]string, error) {
 	return nil, nil
 }
 
-// recordingCompiler keeps, in order, every statement the migration asked for.
+// recordingCompiler guarda, en orden, cada sentencia que pidió la migración.
 type recordingCompiler struct{ stmts []ddl.Stmt }
 
 func (r *recordingCompiler) CompileDDL(s ddl.Stmt, _ model.Model) (string, []any, error) {
+	if s.Table == "text_search_state" { // tabla propia de ddl, no de este repo
+		return "", nil, nil
+	}
 	r.stmts = append(r.stmts, s)
 	return "", nil, nil
 }
 
-// migrationModels are this repo's tables in foreign-key order: the order Migrate uses.
+// migrationModels son las tablas de este repo en orden de llave foránea: el orden que usa Migrate.
 func migrationModels() []model.Model {
-	return []model.Model{&supplymanager.SupplyItem{}, &supplymanager.SupplyLocation{}, &supplymanager.SupplyBatch{}, &supplymanager.SupplyStockLevel{}, &supplymanager.SupplyMovement{}}
+	return []model.Model{
+		&supplymanager.SupplyItem{},
+		&supplymanager.SupplyLocation{},
+		&supplymanager.SupplyBatch{},
+		&supplymanager.SupplyStockLevel{},
+		&supplymanager.SupplyMovement{},
+		&supplymanager.SupplyOperation{},
+	}
 }
 
 func columnsOf(m model.Model) []string {
 	var out []string
 	for _, f := range m.Schema() {
 		out = append(out, f.Name)
+	}
+	if len(model.TextSearchFields(m.Schema())) > 0 {
+		out = append(out, model.FieldTextSearch)
 	}
 	return out
 }
@@ -68,10 +89,10 @@ func upToDate() []tableColumns {
 	return out
 }
 
-// Branch "listing works, nothing missing": only the idempotent CREATE TABLE per table, in order.
+// Rama "listado funciona, no falta nada": solo el CREATE TABLE idempotente por tabla, en orden.
 func TestMigrate_UpToDate_OnlyEnsuresTables(t *testing.T) {
 	comp := &recordingCompiler{}
-	if err := migrate.Migrate(&migrateConn{existing: upToDate()}, comp); err != nil {
+	if err := migrate.Migrate(&migrateConn{Conn: mem.New(), existing: upToDate()}, comp); err != nil {
 		t.Fatalf("Migrate: %v", err)
 	}
 	models := migrationModels()
@@ -85,7 +106,7 @@ func TestMigrate_UpToDate_OnlyEnsuresTables(t *testing.T) {
 	}
 }
 
-// Branch "field missing from the table": exactly one ADD COLUMN, for that field of that table.
+// Rama "falta un campo en la tabla": exactamente un ADD COLUMN, para ese campo de esa tabla.
 func TestMigrate_NewField_AddsOnlyThatColumn(t *testing.T) {
 	models := migrationModels()
 	last := models[len(models)-1]
@@ -94,7 +115,7 @@ func TestMigrate_NewField_AddsOnlyThatColumn(t *testing.T) {
 	existing[len(existing)-1].columns = cols[:len(cols)-1]
 
 	comp := &recordingCompiler{}
-	if err := migrate.Migrate(&migrateConn{existing: existing}, comp); err != nil {
+	if err := migrate.Migrate(&migrateConn{Conn: mem.New(), existing: existing}, comp); err != nil {
 		t.Fatalf("Migrate: %v", err)
 	}
 	var adds []ddl.Stmt
@@ -111,11 +132,11 @@ func TestMigrate_NewField_AddsOnlyThatColumn(t *testing.T) {
 	}
 }
 
-// Branch "listing the columns failed": the error comes back and no later table is touched.
+// Rama "falló el listado de columnas": devuelve el error y no toca ninguna tabla posterior.
 func TestMigrate_IntrospectionFails_ReturnsErrorAndStops(t *testing.T) {
 	first := migrationModels()[0]
 	comp := &recordingCompiler{}
-	err := migrate.Migrate(&migrateConn{existing: upToDate(), failTable: first.ModelName()}, comp)
+	err := migrate.Migrate(&migrateConn{Conn: mem.New(), existing: upToDate(), failTable: first.ModelName()}, comp)
 	if !errors.Is(err, errIntrospect) {
 		t.Fatalf("got %v, want the introspection error", err)
 	}

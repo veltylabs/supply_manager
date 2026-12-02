@@ -1,376 +1,356 @@
 package tests
 
 import (
-	"webtyp.com/model"
+	"strings"
 	"testing"
 
 	supplymanager "github.com/veltylabs/supply_manager"
-	"webtyp.com/router/loopback"
-	"webtyp.com/view"
+	"webtyp.com/crud"
+	"webtyp.com/events"
+	"webtyp.com/events/inprocess"
+	"webtyp.com/model"
+	"webtyp.com/orm"
+	"webtyp.com/router"
+	"webtyp.com/stock"
+	"webtyp.com/storage/mem"
+	"webtyp.com/time"
 )
 
-func TestCreateItem_StoresIt(t *testing.T) {
-	m := newModule(t)
-	created := newItem(t, m, "a1")
-	got, err := m.GetItem(testTenant, created.Id)
+func opOf(entity string, a model.Action) router.Operation {
+	return router.Operation{Module: supplymanager.ModelName, Entity: entity, Action: a}
+}
+
+func callOp(t *testing.T, caller router.Caller, op router.Operation, args model.Encodable, into model.Decodable) error {
+	t.Helper()
+	var err error
+	caller.Call(op, args, into, func(e error) { err = e })
+	return err
+}
+
+func TestTenant_ReadOtherTenantIsNotFound(t *testing.T) {
+	db := orm.New(mem.New())
+	modA, err := supplymanager.New(db, supplymanager.Deps{TenantID: "tenant-a", IDs: &testIDGen{}})
 	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+		t.Fatal(err)
 	}
-	if got.Sku != created.Sku || got.Name != created.Name || got.Unit != created.Unit {
-		t.Errorf("expected %v %v %v, got %v %v %v", created.Sku, created.Name, created.Unit, got.Sku, got.Name, got.Unit)
-	}
-	if got.UpdatedAt <= 0 {
-		t.Errorf("expected UpdatedAt > 0, got %v", got.UpdatedAt)
-	}
-}
-
-func TestCreateItem_SkuIsUniquePerTenant(t *testing.T) {
-	m := newModule(t)
-	_ = newItem(t, m, "a1")
-
-	// Create again in same tenant
-	_, err := m.CreateItem(supplymanager.SupplyItem{TenantId: testTenant, Sku: "a1", Name: "Same", Unit: "BOX", IsActive: true})
-	if model.KindOf(err) != model.ErrorConflict {
-		t.Errorf("expected ErrSkuExists, got %v", err)
+	modB, err := supplymanager.New(db, supplymanager.Deps{TenantID: "tenant-b", IDs: &testIDGen{}})
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	// Create in different tenant
-	created2, err2 := m.CreateItem(supplymanager.SupplyItem{TenantId: "tenant-2", Sku: "a1", Name: "Same", Unit: "BOX", IsActive: true})
-	if err2 != nil {
-		t.Errorf("expected nil error, got %v", err2)
+	callerA := crud.LoopbackActingAs(nil, "u1", modA)
+	var created supplymanager.SupplyItem
+	err = callOp(t, callerA, opOf("supply_item", model.Create),
+		&crud.CreateArgs{Records: []model.Model{&supplymanager.SupplyItem{
+			Id: "item-a1", Sku: "SKU-A1", Name: "Guantes A", Unit: supplymanager.UnitBox, IsActive: true,
+		}}}, &created)
+	if err != nil {
+		t.Fatalf("create in tenant-a: %v", err)
 	}
-	if created2.Id == "" {
-		t.Errorf("expected item to be created in tenant-2")
-	}
-}
 
-func TestGetItem_ForeignTenant(t *testing.T) {
-	m := newModule(t)
-	created := newItem(t, m, "a1")
-
-	_, err := m.GetItem("tenant-2", created.Id)
+	callerB := crud.LoopbackActingAs(nil, "u1", modB)
+	var got supplymanager.SupplyItemList
+	err = callOp(t, callerB, opOf("supply_item", model.Read), &crud.ReadArgs{ID: "item-a1"}, &got)
 	if model.KindOf(err) != model.ErrorNotFound {
-		t.Errorf("expected ErrItemNotFound, got %v", err)
+		t.Fatalf("read from tenant-b: got err=%v (rows=%d), want ErrorNotFound", err, len(got))
 	}
 }
 
-func TestUpdateItem(t *testing.T) {
-	m := newModule(t)
-	a1 := newItem(t, m, "a1")
-	a2 := newItem(t, m, "a2")
-
-	// Update name of a1
-	a1.Name = "New Name"
-	updated, err := m.UpdateItem(a1)
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
-	if updated.Name != "New Name" {
-		t.Errorf("expected name to change")
-	}
-
-	// Update a1 to have a2's sku
-	a1.Sku = a2.Sku
-	_, err = m.UpdateItem(a1)
-	if model.KindOf(err) != model.ErrorConflict {
-		t.Errorf("expected ErrSkuExists, got %v", err)
-	}
-
-	// Update unknown id
-	unknown := a1
-	unknown.Id = "unknown"
-	unknown.Sku = "a3"
-	_, err = m.UpdateItem(unknown)
-	if model.KindOf(err) != model.ErrorNotFound {
-		t.Errorf("expected ErrItemNotFound, got %v", err)
-	}
-}
-
-func TestPatchItems(t *testing.T) {
-	m := newModule(t)
-	a1 := newItem(t, m, "a1")
-
-	err := m.PatchItems([]string{a1.Id}, []string{"name"}, supplymanager.SupplyItem{Name: "Patched Name", Unit: "BAG"})
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
-
-	got, _ := m.GetItem(testTenant, a1.Id)
-	if got.Name != "Patched Name" || got.Unit != "BOX" {
-		t.Errorf("expected name Patched Name and unit BOX, got %v and %v", got.Name, got.Unit)
-	}
-
-	err = m.PatchItems([]string{a1.Id}, []string{"bogus"}, supplymanager.SupplyItem{Name: "Patched Name"})
-	if model.KindOf(err) != model.ErrorInvalid { // replaced ErrUnknownField
-		t.Errorf("expected ValidationError with ErrUnknownField, got %v", err)
-	}
-}
-
-func TestDeactivateItem(t *testing.T) {
-	m := newModule(t)
-	a1 := newItem(t, m, "a1")
-	l1 := newLocation(t, m, "Loc1")
-
-	err := m.DeactivateItem(testTenant, a1.Id)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	_, err = m.ReceiveStock(supplymanager.ReceiveStockArgs{
-		TenantId: testTenant, ItemId: a1.Id, LocationId: l1.Id, BatchNumber: "B1", Quantity: 10,
+func TestItem_CrudAndPublish(t *testing.T) {
+	pub := &inprocess.Broker{}
+	var changes []*crud.Change
+	pub.Subscribe(crud.Topic(supplymanager.ModelName, "supply_item", model.Create), func(e events.Event) {
+		changes = append(changes, e.Payload.(*crud.Change))
 	})
-	if model.KindOf(err) != model.ErrorInvalid {
-		t.Errorf("expected ErrItemInactive, got %v", err)
-	}
-}
 
-func TestDeleteItems(t *testing.T) {
 	m := newModule(t)
-	a1 := newItem(t, m, "empty")
-	a2 := newItem(t, m, "with-batch")
-	l1 := newLocation(t, m, "Loc1")
+	caller := crud.LoopbackActingAs(pub, "u1", m)
 
-	_, err := m.ReceiveStock(supplymanager.ReceiveStockArgs{
-		TenantId: testTenant, ItemId: a2.Id, LocationId: l1.Id, BatchNumber: "B1", Quantity: 10,
-	})
+	var created supplymanager.SupplyItem
+	err := callOp(t, caller, opOf("supply_item", model.Create),
+		&crud.CreateArgs{Records: []model.Model{&supplymanager.SupplyItem{
+			Id: "i1", Sku: "GAUZE-1", Name: "Gasa", Unit: supplymanager.UnitBox, IsActive: true,
+		}}}, &created)
 	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+		t.Fatalf("create item: %v", err)
+	}
+	if len(changes) != 1 {
+		t.Fatalf("expected 1 published crud.Change, got %d", len(changes))
 	}
 
-	err = m.DeleteItems([]string{a1.Id})
-	if err != nil {
-		t.Errorf("unexpected error deleting empty item: %v", err)
-	}
-	_, err = m.GetItem(testTenant, a1.Id)
-	if model.KindOf(err) != model.ErrorNotFound {
-		t.Errorf("expected ErrItemNotFound, got %v", err)
-	}
-
-	err = m.DeleteItems([]string{a2.Id})
-	if model.KindOf(err) != model.ErrorInvalid {
-		t.Errorf("expected ErrItemInUse, got %v", err)
-	}
-	_, err = m.GetItem(testTenant, a2.Id)
-	if err != nil {
-		t.Errorf("expected item to still be there, got error: %v", err)
-	}
-
-	err = m.DeleteItems([]string{"unknown"})
-	if model.KindOf(err) != model.ErrorNotFound {
-		t.Errorf("expected ErrItemNotFound, got %v", err)
-	}
-}
-
-func TestListItems_PagedAndFiltered(t *testing.T) {
-	m := newModule(t)
-	// A, B, C created in order
-	a := supplymanager.SupplyItem{TenantId: testTenant, Sku: "1", Name: "A", Unit: "BOX", IsActive: true}
-	a, _ = m.CreateItem(a)
-	b := supplymanager.SupplyItem{TenantId: testTenant, Sku: "2", Name: "B", Unit: "BOX", IsActive: true}
-	b, _ = m.CreateItem(b)
-	c := supplymanager.SupplyItem{TenantId: testTenant, Sku: "3", Name: "C", Unit: "BOX", IsActive: true}
-	_, _ = m.CreateItem(c)
-
-	_ = m.DeactivateItem(testTenant, b.Id)
-
-	items, err := m.ListItems("", a.Id, 2)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(items) != 2 || items[0].Name != "B" || items[1].Name != "C" {
-		t.Errorf("expected B, C, got %v", items)
-	}
-
-	searched, err := m.ListItems("C", "", 10)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(searched) != 1 || searched[0].Name != "C" {
-		t.Errorf("expected C, got %v", searched)
-	}
-}
-
-func TestItemExists(t *testing.T) {
-	m := newModule(t)
-	active := newItem(t, m, "active")
-	deact := newItem(t, m, "deact")
-	_ = m.DeactivateItem(testTenant, deact.Id)
-
-	exists, err := m.ItemExists(testTenant, active.Id)
-	if !exists || err != nil {
-		t.Errorf("expected true, nil, got %v, %v", exists, err)
-	}
-
-	exists, err = m.ItemExists(testTenant, deact.Id)
-	if exists || err != nil {
-		t.Errorf("expected false, nil, got %v, %v", exists, err)
-	}
-
-	exists, err = m.ItemExists(testTenant, "unknown")
-	if exists || err != nil {
-		t.Errorf("expected false, nil, got %v, %v", exists, err)
-	}
-
-	exists, err = m.ItemExists("tenant-2", active.Id)
-	if exists || err != nil {
-		t.Errorf("expected false, nil, got %v, %v", exists, err)
-	}
-}
-
-func TestCreateItem_Rules(t *testing.T) {
-	m := newModule(t)
-
-	_, err := m.CreateItem(supplymanager.SupplyItem{TenantId: testTenant, Sku: "1", Name: "N", Unit: "BAG", IsActive: true})
-	if model.KindOf(err) != model.ErrorInvalid {
-		t.Errorf("expected ErrUnit, got %v", err)
-	}
-
-	_, err = m.CreateItem(supplymanager.SupplyItem{TenantId: testTenant, Sku: "1", Name: "", Unit: "BOX", IsActive: true})
-	if model.KindOf(err) != model.ErrorInvalid {
-		t.Errorf("expected ValidationError, got %v", err)
-	}
-}
-
-func TestItemCard(t *testing.T) {
-	m := newModule(t)
-	item, _ := m.CreateItem(supplymanager.SupplyItem{TenantId: testTenant, Sku: "1", Name: "Surgical gloves", Unit: "PAIR", IsActive: true})
-
-	name, unit, active, err := m.ItemCard(testTenant, item.Id)
-	if err != nil || name != "Surgical gloves" || unit != "PAIR" || !active {
-		t.Errorf("expected Surgical gloves, PAIR, true, nil, got %v, %v, %v, %v", name, unit, active, err)
-	}
-
-	_, _, _, err = m.ItemCard(testTenant, "unknown")
-	if model.KindOf(err) != model.ErrorNotFound {
-		t.Errorf("expected ErrNotFound, got %v", err)
-	}
-}
-
-func TestCreateLocation_NameIsUniquePerTenant(t *testing.T) {
-	m := newModule(t)
-	_ = newLocation(t, m, "Store")
-
-	_, err := m.CreateLocation(supplymanager.SupplyLocation{TenantId: testTenant, Name: "Store", IsActive: true})
+	// SKU duplicado debe rechazarse con conflicto.
+	err = callOp(t, caller, opOf("supply_item", model.Create),
+		&crud.CreateArgs{Records: []model.Model{&supplymanager.SupplyItem{
+			Id: "i2", Sku: "GAUZE-1", Name: "Otra gasa", Unit: supplymanager.UnitBox, IsActive: true,
+		}}}, nil)
 	if model.KindOf(err) != model.ErrorConflict {
-		t.Errorf("expected ErrLocationNameExists, got %v", err)
+		t.Fatalf("duplicate SKU: got %v, want ErrorConflict", err)
 	}
 
-	loc2, err2 := m.CreateLocation(supplymanager.SupplyLocation{TenantId: "tenant-2", Name: "Store", IsActive: true})
-	if err2 != nil {
-		t.Errorf("expected nil error, got %v", err2)
-	}
-	if loc2.Id == "" {
-		t.Errorf("expected location to be created in tenant-2")
-	}
-}
-
-func TestUpdateLocation(t *testing.T) {
-	m := newModule(t)
-	store := newLocation(t, m, "Store")
-	_ = newLocation(t, m, "Counter")
-
-	store.Name = "Counter"
-	_, err := m.UpdateLocation(store)
-	if model.KindOf(err) != model.ErrorConflict {
-		t.Errorf("expected ErrLocationNameExists, got %v", err)
-	}
-
-	store.Name = "Warehouse"
-	updated, err := m.UpdateLocation(store)
+	// Desactivar vía Update(["is_active"]).
+	err = callOp(t, caller, opOf("supply_item", model.Update),
+		&crud.UpdateArgs{IDs: []string{"i1"}, Fields: []string{"is_active"}, Record: &supplymanager.SupplyItem{IsActive: false}}, nil)
 	if err != nil {
-		t.Errorf("unexpected error: %v", err)
+		t.Fatalf("deactivate item: %v", err)
 	}
-	if updated.Name != "Warehouse" {
-		t.Errorf("expected name to change to Warehouse")
+	var one supplymanager.SupplyItemList
+	if err := callOp(t, caller, opOf("supply_item", model.Read), &crud.ReadArgs{ID: "i1"}, &one); err != nil {
+		t.Fatalf("read item: %v", err)
+	}
+	if len(one) != 1 || one[0].IsActive {
+		t.Fatalf("expected inactive item, got %+v", one)
+	}
+
+	// Borrar artículo sin lotes debe permitirse.
+	if err := callOp(t, caller, opOf("supply_item", model.Delete), &crud.DeleteArgs{IDs: []string{"i1"}}, nil); err != nil {
+		t.Fatalf("delete unused item: %v", err)
 	}
 }
 
-func TestDeleteLocations(t *testing.T) {
+func TestOperation_ReceiveCreatesBatchAndLevel(t *testing.T) {
 	m := newModule(t)
-	empty := newLocation(t, m, "Empty")
-	holding := newLocation(t, m, "Holding")
-	item := newItem(t, m, "i1")
+	item := newItem(t, m, "REC-1")
+	loc := newLocation(t, m, "Bodega")
+	caller := crud.LoopbackActingAs(nil, "u1", m)
 
-	_, err := m.ReceiveStock(supplymanager.ReceiveStockArgs{
-		TenantId: testTenant, ItemId: item.Id, LocationId: holding.Id, BatchNumber: "B1", Quantity: 10,
+	var created supplymanager.SupplyOperation
+	err := callOp(t, caller, opOf("supply_operation", model.Create),
+		&crud.CreateArgs{Records: []model.Model{&supplymanager.SupplyOperation{
+			Id:          "op-1",
+			Kind:        supplymanager.OperationReceive,
+			ItemId:      item.Id,
+			LocationId:  loc.Id,
+			BatchNumber: "LOT-1",
+			Quantity:    15,
+		}}}, &created)
+	if err != nil {
+		t.Fatalf("receive operation: %v", err)
+	}
+	if created.MovementIds == "" {
+		t.Fatalf("expected saved operation with movement_ids, got %+v", created)
+	}
+
+	batches, err := m.ListBatches(testTenant, item.Id)
+	if err != nil || len(batches) != 1 {
+		t.Fatalf("expected 1 batch, got %d (err=%v)", len(batches), err)
+	}
+	levels, err := m.ListStock(supplymanager.ListStockArgs{TenantId: testTenant, ItemId: item.Id, LocationId: loc.Id})
+	if err != nil || len(levels) != 1 || levels[0].Quantity != 15 {
+		t.Fatalf("expected stock level 15, got %+v (err=%v)", levels, err)
+	}
+	movs, err := m.ListMovements(supplymanager.ListMovementsArgs{TenantId: testTenant, ItemId: item.Id})
+	if err != nil || len(movs) != 1 {
+		t.Fatalf("expected 1 movement, got %d (err=%v)", len(movs), err)
+	}
+	if created.MovementIds != movs[0].Id {
+		t.Errorf("operation movement_ids = %q, want %q", created.MovementIds, movs[0].Id)
+	}
+
+	// Un artículo con lotes no puede borrarse.
+	err = callOp(t, caller, opOf("supply_item", model.Delete), &crud.DeleteArgs{IDs: []string{item.Id}}, nil)
+	if model.KindOf(err) != model.ErrorInvalid {
+		t.Errorf("delete item with batches: got %v, want ErrorInvalid", err)
+	}
+}
+
+func TestOperation_OutputFirstExpiryFirst(t *testing.T) {
+	m := newModule(t)
+	item := newItem(t, m, "FEFO-1")
+	loc := newLocation(t, m, "Bodega")
+	caller := crud.LoopbackActingAs(nil, "u1", m)
+	now := time.NowUnix()
+
+	for _, rec := range []struct {
+		id, batch string
+		exp       time.Unix
+	}{
+		{"op-r1", "L-DAY5", now + 5*time.Day},
+		{"op-r2", "L-DAY2", now + 2*time.Day},
+	} {
+		err := callOp(t, caller, opOf("supply_operation", model.Create),
+			&crud.CreateArgs{Records: []model.Model{&supplymanager.SupplyOperation{
+				Id:             rec.id,
+				Kind:           supplymanager.OperationReceive,
+				ItemId:         item.Id,
+				LocationId:     loc.Id,
+				BatchNumber:    rec.batch,
+				ExpirationDate: rec.exp,
+				Quantity:       5,
+			}}}, nil)
+		if err != nil {
+			t.Fatalf("receive %s: %v", rec.batch, err)
+		}
+	}
+
+	var outOp supplymanager.SupplyOperation
+	err := callOp(t, caller, opOf("supply_operation", model.Create),
+		&crud.CreateArgs{Records: []model.Model{&supplymanager.SupplyOperation{
+			Id:           "op-out",
+			Kind:         supplymanager.OperationOutput,
+			ItemId:       item.Id,
+			LocationId:   loc.Id,
+			Quantity:     3,
+			MovementType: string(stock.InternalUse),
+		}}}, &outOp)
+	if err != nil {
+		t.Fatalf("output operation: %v", err)
+	}
+
+	batches, _ := m.ListBatches(testTenant, item.Id)
+	byNumber := map[string]string{}
+	for _, b := range batches {
+		byNumber[b.BatchNumber] = b.Id
+	}
+	levels, _ := m.ListStock(supplymanager.ListStockArgs{TenantId: testTenant, ItemId: item.Id, LocationId: loc.Id})
+	qtyByBatch := map[string]float64{}
+	for _, l := range levels {
+		qtyByBatch[l.BatchId] = l.Quantity
+	}
+	if qtyByBatch[byNumber["L-DAY2"]] != 2 {
+		t.Errorf("day-2 batch quantity = %v, want 2", qtyByBatch[byNumber["L-DAY2"]])
+	}
+	if qtyByBatch[byNumber["L-DAY5"]] != 5 {
+		t.Errorf("day-5 batch quantity = %v, want 5", qtyByBatch[byNumber["L-DAY5"]])
+	}
+}
+
+func TestOperation_OutputNeverNegative(t *testing.T) {
+	m := newModule(t)
+	item := newItem(t, m, "NEG-1")
+	loc := newLocation(t, m, "Bodega")
+	caller := crud.LoopbackActingAs(nil, "u1", m)
+
+	if err := callOp(t, caller, opOf("supply_operation", model.Create),
+		&crud.CreateArgs{Records: []model.Model{&supplymanager.SupplyOperation{
+			Id: "op-r", Kind: supplymanager.OperationReceive, ItemId: item.Id, LocationId: loc.Id, BatchNumber: "L1", Quantity: 4,
+		}}}, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	err := callOp(t, caller, opOf("supply_operation", model.Create),
+		&crud.CreateArgs{Records: []model.Model{&supplymanager.SupplyOperation{
+			Id: "op-o", Kind: supplymanager.OperationOutput, ItemId: item.Id, LocationId: loc.Id, Quantity: 10, MovementType: string(stock.InternalUse),
+		}}}, nil)
+	if model.KindOf(err) != model.ErrorInvalid {
+		t.Fatalf("output > stock: got %v, want ErrorInvalid", err)
+	}
+	levels, _ := m.ListStock(supplymanager.ListStockArgs{TenantId: testTenant, ItemId: item.Id, LocationId: loc.Id})
+	if len(levels) != 1 || levels[0].Quantity != 4 {
+		t.Errorf("stock must remain 4, got %+v", levels)
+	}
+	movs, _ := m.ListMovements(supplymanager.ListMovementsArgs{TenantId: testTenant, ItemId: item.Id})
+	if len(movs) != 1 {
+		t.Errorf("no movement must be added on failure; got %d movements", len(movs))
+	}
+}
+
+func TestOperation_TransferMovesBetweenLocations(t *testing.T) {
+	m := newModule(t)
+	item := newItem(t, m, "TRF-1")
+	locA := newLocation(t, m, "Loc A")
+	locB := newLocation(t, m, "Loc B")
+	caller := crud.LoopbackActingAs(nil, "u1", m)
+
+	if err := callOp(t, caller, opOf("supply_operation", model.Create),
+		&crud.CreateArgs{Records: []model.Model{&supplymanager.SupplyOperation{
+			Id: "op-r", Kind: supplymanager.OperationReceive, ItemId: item.Id, LocationId: locA.Id, BatchNumber: "L1", Quantity: 5,
+		}}}, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	var trf supplymanager.SupplyOperation
+	if err := callOp(t, caller, opOf("supply_operation", model.Create),
+		&crud.CreateArgs{Records: []model.Model{&supplymanager.SupplyOperation{
+			Id: "op-t", Kind: supplymanager.OperationTransfer, ItemId: item.Id, FromLocationId: locA.Id, ToLocationId: locB.Id, Quantity: 2,
+		}}}, &trf); err != nil {
+		t.Fatalf("transfer operation: %v", err)
+	}
+	if len(strings.Split(trf.MovementIds, ",")) != 2 {
+		t.Errorf("transfer must record 2 movement ids, got %+v", trf)
+	}
+
+	lvA, _ := m.ListStock(supplymanager.ListStockArgs{TenantId: testTenant, ItemId: item.Id, LocationId: locA.Id})
+	lvB, _ := m.ListStock(supplymanager.ListStockArgs{TenantId: testTenant, ItemId: item.Id, LocationId: locB.Id})
+	if len(lvA) != 1 || lvA[0].Quantity != 3 {
+		t.Errorf("locA quantity = %+v, want 3", lvA)
+	}
+	if len(lvB) != 1 || lvB[0].Quantity != 2 {
+		t.Errorf("locB quantity = %+v, want 2", lvB)
+	}
+}
+
+func TestOperation_UnknownKindRejected(t *testing.T) {
+	m := newModule(t)
+	item := newItem(t, m, "UNK-1")
+	caller := crud.LoopbackActingAs(nil, "u1", m)
+
+	err := callOp(t, caller, opOf("supply_operation", model.Create),
+		&crud.CreateArgs{Records: []model.Model{&supplymanager.SupplyOperation{
+			Id: "op-x", Kind: "x", ItemId: item.Id, Quantity: 1,
+		}}}, nil)
+	if model.KindOf(err) != model.ErrorInvalid {
+		t.Fatalf("unknown kind: got %v, want ErrorInvalid", err)
+	}
+	if fe, ok := err.(interface{ FailedField() string }); !ok || fe.FailedField() != "kind" {
+		t.Errorf("expected field error on kind, got %T %v", err, err)
+	}
+}
+
+func TestMovement_NoWriteOperations(t *testing.T) {
+	m := newModule(t)
+	caller := crud.LoopbackActingAs(nil, "u1", m)
+
+	err := callOp(t, caller, opOf("supply_movement", model.Create),
+		&crud.CreateArgs{Records: []model.Model{&supplymanager.SupplyMovement{Id: "m1"}}}, nil)
+	if err == nil {
+		t.Fatal("supply_movement is read-only; Create must fail")
+	}
+}
+
+func TestReadModel_LowStock(t *testing.T) {
+	m := newModule(t)
+	loc := newLocation(t, m, "Bodega")
+	item, err := m.ImportItem(supplymanager.SupplyItem{
+		TenantId: testTenant, Sku: "LOW-1", Name: "Jeringa", Unit: supplymanager.UnitPiece, MinQuantity: 10, IsActive: true,
 	})
 	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+		t.Fatal(err)
+	}
+	if _, err := m.ReceiveStock(supplymanager.ReceiveStockArgs{
+		TenantId: testTenant, ItemId: item.Id, LocationId: loc.Id, BatchNumber: "L1", Quantity: 4,
+	}); err != nil {
+		t.Fatal(err)
 	}
 
-	err = m.DeleteLocations([]string{empty.Id})
+	caller := crud.LoopbackActingAs(nil, "u1", m)
+	var low supplymanager.LowStockList
+	if err := callOp(t, caller, opOf("low_stock", model.Read), &crud.ReadArgs{Limit: 50}, &low); err != nil {
+		t.Fatalf("read low_stock: %v", err)
+	}
+	if len(low) != 1 || low[0].ItemId != item.Id || low[0].Total != 4 {
+		t.Fatalf("unexpected low_stock result: %+v", low)
+	}
+}
+
+func TestReadModel_ExpiringStock(t *testing.T) {
+	m := newModule(t)
+	loc := newLocation(t, m, "Bodega")
+	item := newItem(t, m, "EXP-1")
+	if _, err := m.ReceiveStock(supplymanager.ReceiveStockArgs{
+		TenantId: testTenant, ItemId: item.Id, LocationId: loc.Id, BatchNumber: "L1",
+		ExpirationDate: time.NowUnix() + 5*time.Day, Quantity: 2,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	caller := crud.LoopbackActingAs(nil, "u1", m)
+	var exp supplymanager.ExpiringStockList
+	err := callOp(t, caller, opOf("expiring_stock", model.Read),
+		&crud.ReadArgs{Filter: &supplymanager.ExpiringStock{WithinDays: 10}, Limit: 50}, &exp)
 	if err != nil {
-		t.Errorf("unexpected error deleting empty location: %v", err)
+		t.Fatalf("read expiring_stock: %v", err)
 	}
-
-	err = m.DeleteLocations([]string{holding.Id})
-	if model.KindOf(err) != model.ErrorInvalid {
-		t.Errorf("expected ErrLocationInUse, got %v", err)
+	if len(exp) != 1 || exp[0].ItemId != item.Id {
+		t.Fatalf("unexpected expiring_stock result: %+v", exp)
 	}
-}
-
-func TestInactiveLocationRefusesReceipts(t *testing.T) {
-	m := newModule(t)
-	item := newItem(t, m, "i1")
-	loc := newLocation(t, m, "Loc")
-
-	loc.IsActive = false
-	_, err := m.UpdateLocation(loc)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	_, err = m.ReceiveStock(supplymanager.ReceiveStockArgs{
-		TenantId: testTenant, ItemId: item.Id, LocationId: loc.Id, BatchNumber: "B1", Quantity: 10,
-	})
-	if model.KindOf(err) != model.ErrorInvalid {
-		t.Errorf("expected ErrLocationInactive, got %v", err)
-	}
-}
-
-func TestListItems_ListAcceptsListArgs(t *testing.T) {
-	m := newModule(t)
-	c := loopback.New(m)
-	a := supplymanager.SupplyItem{TenantId: testTenant, Sku: "1", Name: "A", Unit: "BOX", IsActive: true}
-	a, _ = m.CreateItem(a)
-	b := supplymanager.SupplyItem{TenantId: testTenant, Sku: "2", Name: "B", Unit: "BOX", IsActive: true}
-	_, _ = m.CreateItem(b)
-
-	var items supplymanager.SupplyItemList
-	if err := call(t, c, supplymanager.OpListItems, &view.ListArgs{Limit: 1}, &items); err != nil || len(items) != 1 {
-		t.Fatalf("limit 1: %v, %d items", err, len(items))
-	}
-	items = nil
-	if err := call(t, c, supplymanager.OpListItems, &view.ListArgs{Search: "B"}, &items); err != nil || len(items) != 1 || items[0].Name != "B" {
-		t.Fatalf("search B: %v, items %+v", err, items)
-	}
-	items = nil
-	if err := call(t, c, supplymanager.OpListItems, &view.ListArgs{After: a.Id}, &items); err != nil || len(items) != 1 || items[0].Name != "B" {
-		t.Fatalf("after A: %v, items %+v", err, items)
-	}
-}
-
-func TestListLocations_ListAcceptsListArgs(t *testing.T) {
-	m := newModule(t)
-	c := loopback.New(m)
-	a := supplymanager.SupplyLocation{TenantId: testTenant, Name: "A", IsActive: true}
-	a, _ = m.CreateLocation(a)
-	b := supplymanager.SupplyLocation{TenantId: testTenant, Name: "B", IsActive: true}
-	_, _ = m.CreateLocation(b)
-
-	var locs supplymanager.SupplyLocationList
-	if err := call(t, c, supplymanager.OpListLocations, &view.ListArgs{Limit: 1}, &locs); err != nil || len(locs) != 1 {
-		t.Fatalf("limit 1: %v, %d locs", err, len(locs))
-	}
-	locs = nil
-	if err := call(t, c, supplymanager.OpListLocations, &view.ListArgs{Search: "B"}, &locs); err != nil || len(locs) != 1 || locs[0].Name != "B" {
-		t.Fatalf("search B: %v, locs %+v", err, locs)
-	}
-	locs = nil
-	if err := call(t, c, supplymanager.OpListLocations, &view.ListArgs{After: a.Id}, &locs); err != nil || len(locs) != 1 || locs[0].Name != "B" {
-		t.Fatalf("after A: %v, locs %+v", err, locs)
-	}
-}
-func init() {
-	// dummy use of newLocation just to avoid unused
 }

@@ -1,24 +1,29 @@
 package supplymanager
-import "webtyp.com/model"
 
 import (
-	"webtyp.com/fmt"
-	"webtyp.com/notify"
-	"webtyp.com/time"
-
 	"slices"
 
+	"webtyp.com/crud"
+	"webtyp.com/fmt"
+	"webtyp.com/model"
+	"webtyp.com/notify"
 	"webtyp.com/stock"
+	"webtyp.com/storage"
+	"webtyp.com/time"
 )
 
-// ListExpiring devuelve el stock (cantidad > 0) cuyo lote está vencido o vence dentro de WithinDays días, el más pronto primero.
-// La regla es stock.Lot.ExpiresWithin; este módulo no la repite.
+// ListExpiring devuelve el stock (cantidad > 0) cuyo lote está vencido o vence dentro de WithinDays días,
+// el más pronto primero. La regla es stock.Lot.ExpiresWithin.
 //
 // Ejemplo:
-//  exp, err := m.ListExpiring(ListExpiringArgs{TenantId: "t1", WithinDays: 30})
+//
+//	exp, err := m.ListExpiring(ListExpiringArgs{TenantId: "t1", WithinDays: 30})
 func (m *Module) ListExpiring(a ListExpiringArgs) ([]ExpiringStock, error) {
 	if a.WithinDays < 0 {
 		return nil, ErrDays
+	}
+	if m.otherTenant(a.TenantId) {
+		return nil, nil
 	}
 	now := time.NowUnix()
 	levels, err := m.ListStock(ListStockArgs{TenantId: a.TenantId})
@@ -27,7 +32,7 @@ func (m *Module) ListExpiring(a ListExpiringArgs) ([]ExpiringStock, error) {
 	}
 	var out []ExpiringStock
 	for _, level := range levels {
-		batch, err := getBatch(m.db, a.TenantId, level.BatchId)
+		batch, err := getBatch(m.store, level.BatchId)
 		if err != nil {
 			return nil, err
 		}
@@ -35,13 +40,19 @@ func (m *Module) ListExpiring(a ListExpiringArgs) ([]ExpiringStock, error) {
 		if !lot.ExpiresWithin(now, int(a.WithinDays)) {
 			continue
 		}
-		item, err := getItem(m.db, a.TenantId, batch.ItemId)
+		item, err := getItem(m.store, batch.ItemId)
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, ExpiringStock{
-			ItemId: item.Id, ItemName: item.Name, BatchId: batch.Id, BatchNumber: batch.BatchNumber,
-			LocationId: level.LocationId, Quantity: level.Quantity, ExpirationDate: batch.ExpirationDate, Expired: lot.Expired(now),
+			ItemId:         item.Id,
+			ItemName:       item.Name,
+			BatchId:        batch.Id,
+			BatchNumber:    batch.BatchNumber,
+			LocationId:     level.LocationId,
+			Quantity:       level.Quantity,
+			ExpirationDate: batch.ExpirationDate,
+			Expired:        lot.Expired(now),
 		})
 	}
 	slices.SortStableFunc(out, func(x, y ExpiringStock) int {
@@ -56,14 +67,22 @@ func (m *Module) ListExpiring(a ListExpiringArgs) ([]ExpiringStock, error) {
 	return out, nil
 }
 
-// ListLowStock devuelve los artículos activos con una cantidad mínima (> 0) cuyo total, en todas las ubicaciones y lotes, es
-// igual o menor a esta, por nombre. Un módulo de alerta posterior lo llama; este módulo no emite ninguna alerta.
+// ListLowStock devuelve los artículos activos con una cantidad mínima (> 0) cuyo total, en todas las
+// ubicaciones y lotes, es igual o menor a esta.
 //
 // Ejemplo:
-//  low, err := m.ListLowStock(ListLowStockArgs{TenantId: "t1"})
+//
+//	low, err := m.ListLowStock(ListLowStockArgs{TenantId: "t1"})
 func (m *Module) ListLowStock(a ListLowStockArgs) ([]LowStock, error) {
-	var proxy SupplyItem
-	items, err := ReadAllSupplyItem(m.db.Query(&proxy).Where(SupplyItem_.TenantId).Eq(m.tenantID).Where(SupplyItem_.IsActive).Eq(true))
+	if m.otherTenant(a.TenantId) {
+		return nil, nil
+	}
+	var items []SupplyItem
+	err := m.store.ReadAll(
+		func() model.Model { return &SupplyItem{} },
+		crud.Query{Conditions: []storage.Condition{storage.Eq(SupplyItem_.IsActive, true)}, Limit: crud.MaxPage},
+		func(row model.Model) { items = append(items, *row.(*SupplyItem)) },
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -88,17 +107,16 @@ func (m *Module) ListLowStock(a ListLowStockArgs) ([]LowStock, error) {
 }
 
 // ReviewExpiring emite una alerta cuando hay lotes con stock vencidos o que vencen dentro de withinDays,
-// y los devuelve. La aplicación lo llama una vez al día; este módulo no tiene planificador.
+// y los devuelve. La aplicación lo llama una vez al día.
 //
 // Ejemplo:
-//  exp, err := m.ReviewExpiring("t1", 30)
+//
+//	exp, err := m.ReviewExpiring("t1", 30)
 func (m *Module) ReviewExpiring(tenantId string, withinDays int) ([]ExpiringStock, error) {
 	items, err := m.ListExpiring(ListExpiringArgs{TenantId: tenantId, WithinDays: int64(withinDays)})
-
 	if len(items) == 0 {
 		return items, err
 	}
-
 	var expired, soon int
 	for _, item := range items {
 		if item.Expired {
@@ -107,7 +125,6 @@ func (m *Module) ReviewExpiring(tenantId string, withinDays int) ([]ExpiringStoc
 			soon++
 		}
 	}
-
 	const msgExpiring = "%d expired batches and %d expiring within %d days."
 	alertErr := m.raise(notify.Alert{
 		Code:    AlertExpiring,
@@ -115,21 +132,22 @@ func (m *Module) ReviewExpiring(tenantId string, withinDays int) ([]ExpiringStoc
 		Body:    fmt.Sprintf(msgExpiring, expired, soon, withinDays),
 		Source:  notify.Ref{Type: alertSourceReview, ID: time.FormatISO8601(time.NowUnix())[:10]},
 	})
-
 	if alertErr != nil {
 		return items, alertErr
 	}
-
 	return items, err
 }
 
-// ItemExists indica si un artículo existe en el tenant y está activo. Otros módulos declaran el mismo método en una
-// interfaz reducida propia; *Module la satisface sin importarlos.
+// ItemExists indica si un artículo existe en el tenant y está activo.
 //
 // Ejemplo:
-//  exists, err := m.ItemExists("t1", "1")
+//
+//	exists, err := m.ItemExists("t1", "1")
 func (m *Module) ItemExists(tenantId, itemId string) (bool, error) {
-	p, err := getItem(m.db, tenantId, itemId)
+	if m.otherTenant(tenantId) {
+		return false, nil
+	}
+	p, err := getItem(m.store, itemId)
 	if model.KindOf(err) == model.ErrorNotFound {
 		return false, nil
 	}
@@ -142,9 +160,13 @@ func (m *Module) ItemExists(tenantId, itemId string) (bool, error) {
 // ItemCard devuelve lo que otro módulo captura sobre un artículo. Un artículo ausente o foráneo devuelve ErrNotFound.
 //
 // Ejemplo:
-//  name, unit, active, err := m.ItemCard("t1", "1")
+//
+//	name, unit, active, err := m.ItemCard("t1", "1")
 func (m *Module) ItemCard(tenantId, itemId string) (name, unit string, active bool, err error) {
-	p, err := getItem(m.db, tenantId, itemId)
+	if m.otherTenant(tenantId) {
+		return "", "", false, ErrNotFound
+	}
+	p, err := getItem(m.store, itemId)
 	if model.KindOf(err) == model.ErrorNotFound {
 		return "", "", false, ErrNotFound
 	}

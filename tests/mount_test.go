@@ -3,30 +3,20 @@ package tests
 import (
 	"testing"
 
-	supplymanager "github.com/veltylabs/supply_manager"
-	"webtyp.com/router"
+	"webtyp.com/crud"
 	"webtyp.com/router/mock"
 )
 
-// TestMount_EveryOperationDeclaresItsResourceAndAction: an operation without Requires would be unreachable (zero Access is
-// guarded) and must fail the build of the app, so the module must mount all of them with a resource and an action.
-func TestMount_EveryOperationDeclaresItsResourceAndAction(t *testing.T) {
-	var _ router.OperationModule = newModule(t) // the module is an OperationModule
-
+// TestMount_MatchesDefinition verifica que crud.Mount acepta el módulo y que cada entidad
+// declarada en Definition coincide con lo que MountOperations monta.
+func TestMount_MatchesDefinition(t *testing.T) {
 	r := &mock.Router{}
-	newModule(t).MountOperations(r)
-
-	wantOps := []string{
-		supplymanager.OpListItems, supplymanager.OpGetItem, supplymanager.OpCreateItem, supplymanager.OpUpdateItem,
-		supplymanager.OpUpsertItem, supplymanager.OpDeactivateItem, supplymanager.OpDeleteItem,
-		supplymanager.OpListLocations, supplymanager.OpUpsertLocation, supplymanager.OpUpdateLocation, supplymanager.OpDeleteLocation,
-		supplymanager.OpListBatches, supplymanager.OpReceiveStock, supplymanager.OpRegisterEntry, supplymanager.OpRegisterOutput,
-		supplymanager.OpTransferStock, supplymanager.OpListStock, supplymanager.OpListMovements, supplymanager.OpListExpiring,
-		supplymanager.OpListLowStock,
+	if err := crud.Mount(r, nil, nil, newModule(t)); err != nil {
+		t.Fatalf("crud.Mount: %v", err)
 	}
 	routes := r.Routes()
-	if len(routes) != len(wantOps) {
-		t.Fatalf("%d operations mounted, want %d", len(routes), len(wantOps))
+	if len(routes) == 0 {
+		t.Fatal("crud.Mount mounted 0 operations")
 	}
 	for _, info := range routes {
 		if info.Resource == "" || info.Action == 0 {

@@ -107,7 +107,7 @@ func TestRegisterOutput_PublishesTheCostAtCost(t *testing.T) {
 	if err := money.Subscribe(broker, sink, func(err error) { t.Errorf("money: %v", err) }); err != nil {
 		t.Fatal(err)
 	}
-	m, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{IDs: &testIDGen{}, Publisher: broker, MoneyScope: "supply"})
+	m, err := supplymanager.New(orm.New(mem.New()), supplymanager.Deps{TenantID: testTenant, IDs: &testIDGen{}, Publisher: broker, MoneyScope: "supply"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -31,9 +31,6 @@ const (
 	ErrSameLocation      model.Invalid = "supply: the origin and the destination are the same location"
 	ErrItemInactive      model.Invalid = "supply: the item is inactive"
 	ErrLocationInactive  model.Invalid = "supply: the location is inactive"
-	ErrNoRecords         model.Invalid = "supply: no records to save"
-	ErrNoIds             model.Invalid = "supply: no ids given"
-	ErrUnknownField      model.Invalid = "supply: unknown field in the update"
+	ErrOperationKind     model.Invalid = "supply: unknown operation kind"
 	ErrDays              model.Invalid = "supply: the days cannot be negative"
-	ErrCannotRead        model.Invalid = "supply_manager: cannot read the request"
 )

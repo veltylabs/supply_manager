@@ -5,6 +5,7 @@ package supplymanager
 import (
 	"webtyp.com/model"
 	"webtyp.com/orm"
+	"webtyp.com/crud"
 	"webtyp.com/time"
 )
 
@@ -61,6 +62,9 @@ func (s *SupplyItemList) DecodeFields(_ model.FieldReader) {}
 func (m *SupplyItem) Validate(action byte) error {
 	return model.ValidateFields(action, m)
 }
+
+func (*SupplyItem) Allow() model.Action     { return SupplyItemModel.Allow }
+func (*SupplyItemList) Allow() model.Action { return SupplyItemModel.Allow }
 
 func (m *SupplyItem) Item() model.Item {
 	return model.Item{ID: m.Id, Label: m.Name, Description: m.Sku}
@@ -150,6 +154,9 @@ func (s *SupplyLocationList) DecodeFields(_ model.FieldReader) {}
 func (m *SupplyLocation) Validate(action byte) error {
 	return model.ValidateFields(action, m)
 }
+
+func (*SupplyLocation) Allow() model.Action     { return SupplyLocationModel.Allow }
+func (*SupplyLocationList) Allow() model.Action { return SupplyLocationModel.Allow }
 
 func (m *SupplyLocation) Item() model.Item {
 	return model.Item{ID: m.Id, Label: m.Name}
@@ -241,6 +248,9 @@ func (s *SupplyBatchList) DecodeFields(_ model.FieldReader) {}
 func (m *SupplyBatch) Validate(action byte) error {
 	return model.ValidateFields(action, m)
 }
+
+func (*SupplyBatch) Allow() model.Action     { return SupplyBatchModel.Allow }
+func (*SupplyBatchList) Allow() model.Action { return SupplyBatchModel.Allow }
 
 var SupplyBatch_ = struct {
 	Id string
@@ -336,6 +346,9 @@ func (m *SupplyStockLevel) Validate(action byte) error {
 	return model.ValidateFields(action, m)
 }
 
+func (*SupplyStockLevel) Allow() model.Action     { return SupplyStockLevelModel.Allow }
+func (*SupplyStockLevelList) Allow() model.Action { return SupplyStockLevelModel.Allow }
+
 var SupplyStockLevel_ = struct {
 	Id string
 	TenantId string
@@ -410,7 +423,7 @@ func (m *SupplyMovement) EncodeFields(w model.FieldWriter) {
 	if m.SourceDocumentType != "" { w.String("source_document_type", m.SourceDocumentType) }
 	if m.SourceDocumentId != "" { w.String("source_document_id", m.SourceDocumentId) }
 	if m.Note != "" { w.String("note", m.Note) }
-	w.Int("created_at", int64(m.CreatedAt))
+	if m.CreatedAt != 0 { w.Int("created_at", int64(m.CreatedAt)) }
 	if m.CreatedBy != "" { w.String("created_by", m.CreatedBy) }
 }
 
@@ -440,6 +453,9 @@ func (s *SupplyMovementList) DecodeFields(_ model.FieldReader) {}
 func (m *SupplyMovement) Validate(action byte) error {
 	return model.ValidateFields(action, m)
 }
+
+func (*SupplyMovement) Allow() model.Action     { return SupplyMovementModel.Allow }
+func (*SupplyMovementList) Allow() model.Action { return SupplyMovementModel.Allow }
 
 var SupplyMovement_ = struct {
 	Id string
@@ -491,153 +507,261 @@ func (m *SupplyMovement) SchemaExt() []model.FieldExt {
 	}
 }
 
-type ListItemsArgs struct {
-	TenantId string
-	ActiveOnly bool
-	Limit int64
-	Offset int64
-}
-
-func (m *ListItemsArgs) ModelName() string { return "list_items_args" }
-
-func (m *ListItemsArgs) Schema() []model.Field { return ListItemsArgsModel.Fields }
-
-func (m *ListItemsArgs) Pointers() []any { return []any{&m.TenantId, &m.ActiveOnly, &m.Limit, &m.Offset} }
-
-func (m *ListItemsArgs) IsNil() bool { return m == nil }
-
-func (m *ListItemsArgs) EncodeFields(w model.FieldWriter) {
-	w.String("tenant_id", m.TenantId)
-	w.Bool("active_only", m.ActiveOnly)
-	w.Int("limit", m.Limit)
-	w.Int("offset", m.Offset)
-}
-
-func (m *ListItemsArgs) DecodeFields(r model.FieldReader) {
-	if v, ok := r.String("tenant_id"); ok { m.TenantId = v }
-	if v, ok := r.Bool("active_only"); ok { m.ActiveOnly = v }
-	if v, ok := r.Int("limit"); ok { m.Limit = v }
-	if v, ok := r.Int("offset"); ok { m.Offset = v }
-}
-
-type ListItemsArgsList []*ListItemsArgs
-
-func (s *ListItemsArgsList) Len() int             { return len(*s) }
-func (s *ListItemsArgsList) At(i int) model.Fielder { return (*s)[i] }
-func (s *ListItemsArgsList) Append() model.Fielder  { v := &ListItemsArgs{}; *s = append(*s, v); return v }
-func (s *ListItemsArgsList) IsNil() bool          { return s == nil }
-func (s *ListItemsArgsList) EncodeFields(_ model.FieldWriter) {}
-func (s *ListItemsArgsList) DecodeFields(_ model.FieldReader) {}
-
-func (m *ListItemsArgs) Validate(action byte) error {
-	return model.ValidateFields(action, m)
-}
-
-type IdArgs struct {
-	TenantId string
+type SupplyOperation struct {
 	Id string
-}
-
-func (m *IdArgs) ModelName() string { return "id_args" }
-
-func (m *IdArgs) Schema() []model.Field { return IdArgsModel.Fields }
-
-func (m *IdArgs) Pointers() []any { return []any{&m.TenantId, &m.Id} }
-
-func (m *IdArgs) IsNil() bool { return m == nil }
-
-func (m *IdArgs) EncodeFields(w model.FieldWriter) {
-	w.String("tenant_id", m.TenantId)
-	w.String("id", m.Id)
-}
-
-func (m *IdArgs) DecodeFields(r model.FieldReader) {
-	if v, ok := r.String("tenant_id"); ok { m.TenantId = v }
-	if v, ok := r.String("id"); ok { m.Id = v }
-}
-
-type IdArgsList []*IdArgs
-
-func (s *IdArgsList) Len() int             { return len(*s) }
-func (s *IdArgsList) At(i int) model.Fielder { return (*s)[i] }
-func (s *IdArgsList) Append() model.Fielder  { v := &IdArgs{}; *s = append(*s, v); return v }
-func (s *IdArgsList) IsNil() bool          { return s == nil }
-func (s *IdArgsList) EncodeFields(_ model.FieldWriter) {}
-func (s *IdArgsList) DecodeFields(_ model.FieldReader) {}
-
-func (m *IdArgs) Validate(action byte) error {
-	return model.ValidateFields(action, m)
-}
-
-type ListLocationsArgs struct {
 	TenantId string
-	ActiveOnly bool
-}
-
-func (m *ListLocationsArgs) ModelName() string { return "list_locations_args" }
-
-func (m *ListLocationsArgs) Schema() []model.Field { return ListLocationsArgsModel.Fields }
-
-func (m *ListLocationsArgs) Pointers() []any { return []any{&m.TenantId, &m.ActiveOnly} }
-
-func (m *ListLocationsArgs) IsNil() bool { return m == nil }
-
-func (m *ListLocationsArgs) EncodeFields(w model.FieldWriter) {
-	w.String("tenant_id", m.TenantId)
-	w.Bool("active_only", m.ActiveOnly)
-}
-
-func (m *ListLocationsArgs) DecodeFields(r model.FieldReader) {
-	if v, ok := r.String("tenant_id"); ok { m.TenantId = v }
-	if v, ok := r.Bool("active_only"); ok { m.ActiveOnly = v }
-}
-
-type ListLocationsArgsList []*ListLocationsArgs
-
-func (s *ListLocationsArgsList) Len() int             { return len(*s) }
-func (s *ListLocationsArgsList) At(i int) model.Fielder { return (*s)[i] }
-func (s *ListLocationsArgsList) Append() model.Fielder  { v := &ListLocationsArgs{}; *s = append(*s, v); return v }
-func (s *ListLocationsArgsList) IsNil() bool          { return s == nil }
-func (s *ListLocationsArgsList) EncodeFields(_ model.FieldWriter) {}
-func (s *ListLocationsArgsList) DecodeFields(_ model.FieldReader) {}
-
-func (m *ListLocationsArgs) Validate(action byte) error {
-	return model.ValidateFields(action, m)
-}
-
-type ListBatchesArgs struct {
-	TenantId string
+	Kind string
 	ItemId string
+	LocationId string
+	FromLocationId string
+	ToLocationId string
+	BatchId string
+	BatchNumber string
+	ExpirationDate time.Unix
+	UnitCost int64
+	Quantity float64
+	MovementType string
+	SourceDocumentType string
+	SourceDocumentId string
+	Note string
+	ActorId string
+	MovementIds string
+	CreatedAt time.Nano
 }
 
-func (m *ListBatchesArgs) ModelName() string { return "list_batches_args" }
+func (m *SupplyOperation) ModelName() string { return "supply_operation" }
 
-func (m *ListBatchesArgs) Schema() []model.Field { return ListBatchesArgsModel.Fields }
+func (m *SupplyOperation) Schema() []model.Field { return SupplyOperationModel.Fields }
 
-func (m *ListBatchesArgs) Pointers() []any { return []any{&m.TenantId, &m.ItemId} }
+func (m *SupplyOperation) Pointers() []any { return []any{&m.Id, &m.TenantId, &m.Kind, &m.ItemId, &m.LocationId, &m.FromLocationId, &m.ToLocationId, &m.BatchId, &m.BatchNumber, (*int64)(&m.ExpirationDate), &m.UnitCost, &m.Quantity, &m.MovementType, &m.SourceDocumentType, &m.SourceDocumentId, &m.Note, &m.ActorId, &m.MovementIds, (*int64)(&m.CreatedAt)} }
 
-func (m *ListBatchesArgs) IsNil() bool { return m == nil }
+func (m *SupplyOperation) IsNil() bool { return m == nil }
 
-func (m *ListBatchesArgs) EncodeFields(w model.FieldWriter) {
+func (m *SupplyOperation) EncodeFields(w model.FieldWriter) {
+	if m.Id != "" { w.String("id", m.Id) }
 	w.String("tenant_id", m.TenantId)
+	w.String("kind", m.Kind)
 	w.String("item_id", m.ItemId)
+	if m.LocationId != "" { w.String("location_id", m.LocationId) }
+	if m.FromLocationId != "" { w.String("from_location_id", m.FromLocationId) }
+	if m.ToLocationId != "" { w.String("to_location_id", m.ToLocationId) }
+	if m.BatchId != "" { w.String("batch_id", m.BatchId) }
+	if m.BatchNumber != "" { w.String("batch_number", m.BatchNumber) }
+	if m.ExpirationDate != 0 { w.Int("expiration_date", int64(m.ExpirationDate)) }
+	if m.UnitCost != 0 { w.Int("unit_cost", m.UnitCost) }
+	w.Float("quantity", m.Quantity)
+	if m.MovementType != "" { w.String("movement_type", m.MovementType) }
+	if m.SourceDocumentType != "" { w.String("source_document_type", m.SourceDocumentType) }
+	if m.SourceDocumentId != "" { w.String("source_document_id", m.SourceDocumentId) }
+	if m.Note != "" { w.String("note", m.Note) }
+	if m.ActorId != "" { w.String("actor_id", m.ActorId) }
+	if m.MovementIds != "" { w.String("movement_ids", m.MovementIds) }
+	if m.CreatedAt != 0 { w.Int("created_at", int64(m.CreatedAt)) }
 }
 
-func (m *ListBatchesArgs) DecodeFields(r model.FieldReader) {
+func (m *SupplyOperation) DecodeFields(r model.FieldReader) {
+	if v, ok := r.String("id"); ok { m.Id = v }
 	if v, ok := r.String("tenant_id"); ok { m.TenantId = v }
+	if v, ok := r.String("kind"); ok { m.Kind = v }
 	if v, ok := r.String("item_id"); ok { m.ItemId = v }
+	if v, ok := r.String("location_id"); ok { m.LocationId = v }
+	if v, ok := r.String("from_location_id"); ok { m.FromLocationId = v }
+	if v, ok := r.String("to_location_id"); ok { m.ToLocationId = v }
+	if v, ok := r.String("batch_id"); ok { m.BatchId = v }
+	if v, ok := r.String("batch_number"); ok { m.BatchNumber = v }
+	if v, ok := r.Int("expiration_date"); ok { m.ExpirationDate = time.Unix(v) }
+	if v, ok := r.Int("unit_cost"); ok { m.UnitCost = v }
+	if v, ok := r.Float("quantity"); ok { m.Quantity = v }
+	if v, ok := r.String("movement_type"); ok { m.MovementType = v }
+	if v, ok := r.String("source_document_type"); ok { m.SourceDocumentType = v }
+	if v, ok := r.String("source_document_id"); ok { m.SourceDocumentId = v }
+	if v, ok := r.String("note"); ok { m.Note = v }
+	if v, ok := r.String("actor_id"); ok { m.ActorId = v }
+	if v, ok := r.String("movement_ids"); ok { m.MovementIds = v }
+	if v, ok := r.Int("created_at"); ok { m.CreatedAt = time.Nano(v) }
 }
 
-type ListBatchesArgsList []*ListBatchesArgs
+type SupplyOperationList []*SupplyOperation
 
-func (s *ListBatchesArgsList) Len() int             { return len(*s) }
-func (s *ListBatchesArgsList) At(i int) model.Fielder { return (*s)[i] }
-func (s *ListBatchesArgsList) Append() model.Fielder  { v := &ListBatchesArgs{}; *s = append(*s, v); return v }
-func (s *ListBatchesArgsList) IsNil() bool          { return s == nil }
-func (s *ListBatchesArgsList) EncodeFields(_ model.FieldWriter) {}
-func (s *ListBatchesArgsList) DecodeFields(_ model.FieldReader) {}
+func (s *SupplyOperationList) Len() int             { return len(*s) }
+func (s *SupplyOperationList) At(i int) model.Fielder { return (*s)[i] }
+func (s *SupplyOperationList) Append() model.Fielder  { v := &SupplyOperation{}; *s = append(*s, v); return v }
+func (s *SupplyOperationList) IsNil() bool          { return s == nil }
+func (s *SupplyOperationList) EncodeFields(_ model.FieldWriter) {}
+func (s *SupplyOperationList) DecodeFields(_ model.FieldReader) {}
 
-func (m *ListBatchesArgs) Validate(action byte) error {
+func (m *SupplyOperation) Validate(action byte) error {
+	return model.ValidateFields(action, m)
+}
+
+func (*SupplyOperation) Allow() model.Action     { return SupplyOperationModel.Allow }
+func (*SupplyOperationList) Allow() model.Action { return SupplyOperationModel.Allow }
+
+var SupplyOperation_ = struct {
+	Id string
+	TenantId string
+	Kind string
+	ItemId string
+	LocationId string
+	FromLocationId string
+	ToLocationId string
+	BatchId string
+	BatchNumber string
+	ExpirationDate string
+	UnitCost string
+	Quantity string
+	MovementType string
+	SourceDocumentType string
+	SourceDocumentId string
+	Note string
+	ActorId string
+	MovementIds string
+	CreatedAt string
+}{
+	Id: "id",
+	TenantId: "tenant_id",
+	Kind: "kind",
+	ItemId: "item_id",
+	LocationId: "location_id",
+	FromLocationId: "from_location_id",
+	ToLocationId: "to_location_id",
+	BatchId: "batch_id",
+	BatchNumber: "batch_number",
+	ExpirationDate: "expiration_date",
+	UnitCost: "unit_cost",
+	Quantity: "quantity",
+	MovementType: "movement_type",
+	SourceDocumentType: "source_document_type",
+	SourceDocumentId: "source_document_id",
+	Note: "note",
+	ActorId: "actor_id",
+	MovementIds: "movement_ids",
+	CreatedAt: "created_at",
+}
+
+func ReadOneSupplyOperation(qb *orm.QB, model *SupplyOperation) (*SupplyOperation, error) {
+	err := qb.ReadOne()
+	if err != nil {
+		return nil, err
+	}
+	return model, nil
+}
+
+func ReadAllSupplyOperation(qb *orm.QB) (SupplyOperationList, error) {
+	var results SupplyOperationList
+	err := qb.ReadAll(
+		func() model.Model { return &SupplyOperation{} },
+		func(m model.Model) { results = append(results, m.(*SupplyOperation)) },
+	)
+	return results, err
+}
+
+func (m *SupplyOperation) SchemaExt() []model.FieldExt {
+	return []model.FieldExt{
+		{Field: SupplyOperationModel.Fields[3], Ref: "supply_item", RefColumn: "id", OnDelete: ""},
+	}
+}
+
+type ExpiringStock struct {
+	WithinDays int64
+	ItemId string
+	ItemName string
+	BatchId string
+	BatchNumber string
+	LocationId string
+	Quantity float64
+	ExpirationDate time.Unix
+	Expired bool
+}
+
+func (m *ExpiringStock) ModelName() string { return "expiring_stock" }
+
+func (m *ExpiringStock) Wire() bool { return true }
+
+func (m *ExpiringStock) Schema() []model.Field { return ExpiringStockModel.Fields }
+
+func (m *ExpiringStock) Pointers() []any { return []any{&m.WithinDays, &m.ItemId, &m.ItemName, &m.BatchId, &m.BatchNumber, &m.LocationId, &m.Quantity, (*int64)(&m.ExpirationDate), &m.Expired} }
+
+func (m *ExpiringStock) IsNil() bool { return m == nil }
+
+func (m *ExpiringStock) EncodeFields(w model.FieldWriter) {
+	if m.WithinDays != 0 { w.Int("within_days", m.WithinDays) }
+	if m.ItemId != "" { w.String("item_id", m.ItemId) }
+	if m.ItemName != "" { w.String("item_name", m.ItemName) }
+	if m.BatchId != "" { w.String("batch_id", m.BatchId) }
+	if m.BatchNumber != "" { w.String("batch_number", m.BatchNumber) }
+	if m.LocationId != "" { w.String("location_id", m.LocationId) }
+	if m.Quantity != 0 { w.Float("quantity", m.Quantity) }
+	if m.ExpirationDate != 0 { w.Int("expiration_date", int64(m.ExpirationDate)) }
+	if m.Expired { w.Bool("expired", m.Expired) }
+}
+
+func (m *ExpiringStock) DecodeFields(r model.FieldReader) {
+	if v, ok := r.Int("within_days"); ok { m.WithinDays = v }
+	if v, ok := r.String("item_id"); ok { m.ItemId = v }
+	if v, ok := r.String("item_name"); ok { m.ItemName = v }
+	if v, ok := r.String("batch_id"); ok { m.BatchId = v }
+	if v, ok := r.String("batch_number"); ok { m.BatchNumber = v }
+	if v, ok := r.String("location_id"); ok { m.LocationId = v }
+	if v, ok := r.Float("quantity"); ok { m.Quantity = v }
+	if v, ok := r.Int("expiration_date"); ok { m.ExpirationDate = time.Unix(v) }
+	if v, ok := r.Bool("expired"); ok { m.Expired = v }
+}
+
+type ExpiringStockList []*ExpiringStock
+
+func (s *ExpiringStockList) Len() int             { return len(*s) }
+func (s *ExpiringStockList) At(i int) model.Fielder { return (*s)[i] }
+func (s *ExpiringStockList) Append() model.Fielder  { v := &ExpiringStock{}; *s = append(*s, v); return v }
+func (s *ExpiringStockList) IsNil() bool          { return s == nil }
+func (s *ExpiringStockList) EncodeFields(_ model.FieldWriter) {}
+func (s *ExpiringStockList) DecodeFields(_ model.FieldReader) {}
+
+func (m *ExpiringStock) Validate(action byte) error {
+	return model.ValidateFields(action, m)
+}
+
+type LowStock struct {
+	ItemId string
+	ItemName string
+	Total float64
+	MinQuantity float64
+}
+
+func (m *LowStock) ModelName() string { return "low_stock" }
+
+func (m *LowStock) Wire() bool { return true }
+
+func (m *LowStock) Schema() []model.Field { return LowStockModel.Fields }
+
+func (m *LowStock) Pointers() []any { return []any{&m.ItemId, &m.ItemName, &m.Total, &m.MinQuantity} }
+
+func (m *LowStock) IsNil() bool { return m == nil }
+
+func (m *LowStock) EncodeFields(w model.FieldWriter) {
+	if m.ItemId != "" { w.String("item_id", m.ItemId) }
+	if m.ItemName != "" { w.String("item_name", m.ItemName) }
+	if m.Total != 0 { w.Float("total", m.Total) }
+	if m.MinQuantity != 0 { w.Float("min_quantity", m.MinQuantity) }
+}
+
+func (m *LowStock) DecodeFields(r model.FieldReader) {
+	if v, ok := r.String("item_id"); ok { m.ItemId = v }
+	if v, ok := r.String("item_name"); ok { m.ItemName = v }
+	if v, ok := r.Float("total"); ok { m.Total = v }
+	if v, ok := r.Float("min_quantity"); ok { m.MinQuantity = v }
+}
+
+type LowStockList []*LowStock
+
+func (s *LowStockList) Len() int             { return len(*s) }
+func (s *LowStockList) At(i int) model.Fielder { return (*s)[i] }
+func (s *LowStockList) Append() model.Fielder  { v := &LowStock{}; *s = append(*s, v); return v }
+func (s *LowStockList) IsNil() bool          { return s == nil }
+func (s *LowStockList) EncodeFields(_ model.FieldWriter) {}
+func (s *LowStockList) DecodeFields(_ model.FieldReader) {}
+
+func (m *LowStock) Validate(action byte) error {
 	return model.ValidateFields(action, m)
 }
 
@@ -656,6 +780,8 @@ type ReceiveStockArgs struct {
 }
 
 func (m *ReceiveStockArgs) ModelName() string { return "receive_stock_args" }
+
+func (m *ReceiveStockArgs) Wire() bool { return true }
 
 func (m *ReceiveStockArgs) Schema() []model.Field { return ReceiveStockArgsModel.Fields }
 
@@ -716,6 +842,8 @@ type RegisterEntryArgs struct {
 
 func (m *RegisterEntryArgs) ModelName() string { return "register_entry_args" }
 
+func (m *RegisterEntryArgs) Wire() bool { return true }
+
 func (m *RegisterEntryArgs) Schema() []model.Field { return RegisterEntryArgsModel.Fields }
 
 func (m *RegisterEntryArgs) Pointers() []any { return []any{&m.TenantId, &m.ItemId, &m.LocationId, &m.BatchId, &m.Quantity, &m.Note, &m.CreatedBy} }
@@ -769,6 +897,8 @@ type RegisterOutputArgs struct {
 }
 
 func (m *RegisterOutputArgs) ModelName() string { return "register_output_args" }
+
+func (m *RegisterOutputArgs) Wire() bool { return true }
 
 func (m *RegisterOutputArgs) Schema() []model.Field { return RegisterOutputArgsModel.Fields }
 
@@ -827,6 +957,8 @@ type TransferStockArgs struct {
 
 func (m *TransferStockArgs) ModelName() string { return "transfer_stock_args" }
 
+func (m *TransferStockArgs) Wire() bool { return true }
+
 func (m *TransferStockArgs) Schema() []model.Field { return TransferStockArgsModel.Fields }
 
 func (m *TransferStockArgs) Pointers() []any { return []any{&m.TenantId, &m.ItemId, &m.FromLocationId, &m.ToLocationId, &m.Quantity, &m.Note, &m.CreatedBy} }
@@ -874,6 +1006,8 @@ type ListStockArgs struct {
 
 func (m *ListStockArgs) ModelName() string { return "list_stock_args" }
 
+func (m *ListStockArgs) Wire() bool { return true }
+
 func (m *ListStockArgs) Schema() []model.Field { return ListStockArgsModel.Fields }
 
 func (m *ListStockArgs) Pointers() []any { return []any{&m.TenantId, &m.ItemId, &m.LocationId} }
@@ -915,6 +1049,8 @@ type ListMovementsArgs struct {
 }
 
 func (m *ListMovementsArgs) ModelName() string { return "list_movements_args" }
+
+func (m *ListMovementsArgs) Wire() bool { return true }
 
 func (m *ListMovementsArgs) Schema() []model.Field { return ListMovementsArgsModel.Fields }
 
@@ -960,6 +1096,8 @@ type ListExpiringArgs struct {
 
 func (m *ListExpiringArgs) ModelName() string { return "list_expiring_args" }
 
+func (m *ListExpiringArgs) Wire() bool { return true }
+
 func (m *ListExpiringArgs) Schema() []model.Field { return ListExpiringArgsModel.Fields }
 
 func (m *ListExpiringArgs) Pointers() []any { return []any{&m.TenantId, &m.WithinDays} }
@@ -995,6 +1133,8 @@ type ListLowStockArgs struct {
 
 func (m *ListLowStockArgs) ModelName() string { return "list_low_stock_args" }
 
+func (m *ListLowStockArgs) Wire() bool { return true }
+
 func (m *ListLowStockArgs) Schema() []model.Field { return ListLowStockArgsModel.Fields }
 
 func (m *ListLowStockArgs) Pointers() []any { return []any{&m.TenantId} }
@@ -1022,98 +1162,83 @@ func (m *ListLowStockArgs) Validate(action byte) error {
 	return model.ValidateFields(action, m)
 }
 
-type ExpiringStock struct {
-	ItemId string
-	ItemName string
-	BatchId string
-	BatchNumber string
-	LocationId string
-	Quantity float64
-	ExpirationDate time.Unix
-	Expired bool
-}
+// ModelName is the module identity: Definition.Name.
+const ModelName = "supply_manager"
 
-func (m *ExpiringStock) ModelName() string { return "expiring_stock" }
+func (m *Module) ModelName() string { return ModelName }
 
-func (m *ExpiringStock) Schema() []model.Field { return ExpiringStockModel.Fields }
+// Definition is the module's declaration (definition.go); crud.Mount compares it with what MountOperations mounted.
+func (m *Module) Definition() model.ModuleDefinition { return Definition }
 
-func (m *ExpiringStock) Pointers() []any { return []any{&m.ItemId, &m.ItemName, &m.BatchId, &m.BatchNumber, &m.LocationId, &m.Quantity, (*int64)(&m.ExpirationDate), &m.Expired} }
-
-func (m *ExpiringStock) IsNil() bool { return m == nil }
-
-func (m *ExpiringStock) EncodeFields(w model.FieldWriter) {
-	w.String("item_id", m.ItemId)
-	w.String("item_name", m.ItemName)
-	w.String("batch_id", m.BatchId)
-	w.String("batch_number", m.BatchNumber)
-	w.String("location_id", m.LocationId)
-	w.Float("quantity", m.Quantity)
-	w.Int("expiration_date", int64(m.ExpirationDate))
-	w.Bool("expired", m.Expired)
-}
-
-func (m *ExpiringStock) DecodeFields(r model.FieldReader) {
-	if v, ok := r.String("item_id"); ok { m.ItemId = v }
-	if v, ok := r.String("item_name"); ok { m.ItemName = v }
-	if v, ok := r.String("batch_id"); ok { m.BatchId = v }
-	if v, ok := r.String("batch_number"); ok { m.BatchNumber = v }
-	if v, ok := r.String("location_id"); ok { m.LocationId = v }
-	if v, ok := r.Float("quantity"); ok { m.Quantity = v }
-	if v, ok := r.Int("expiration_date"); ok { m.ExpirationDate = time.Unix(v) }
-	if v, ok := r.Bool("expired"); ok { m.Expired = v }
-}
-
-type ExpiringStockList []*ExpiringStock
-
-func (s *ExpiringStockList) Len() int             { return len(*s) }
-func (s *ExpiringStockList) At(i int) model.Fielder { return (*s)[i] }
-func (s *ExpiringStockList) Append() model.Fielder  { v := &ExpiringStock{}; *s = append(*s, v); return v }
-func (s *ExpiringStockList) IsNil() bool          { return s == nil }
-func (s *ExpiringStockList) EncodeFields(_ model.FieldWriter) {}
-func (s *ExpiringStockList) DecodeFields(_ model.FieldReader) {}
-
-func (m *ExpiringStock) Validate(action byte) error {
-	return model.ValidateFields(action, m)
-}
-
-type LowStock struct {
-	ItemId string
-	ItemName string
-	Total float64
-	MinQuantity float64
-}
-
-func (m *LowStock) ModelName() string { return "low_stock" }
-
-func (m *LowStock) Schema() []model.Field { return LowStockModel.Fields }
-
-func (m *LowStock) Pointers() []any { return []any{&m.ItemId, &m.ItemName, &m.Total, &m.MinQuantity} }
-
-func (m *LowStock) IsNil() bool { return m == nil }
-
-func (m *LowStock) EncodeFields(w model.FieldWriter) {
-	w.String("item_id", m.ItemId)
-	w.String("item_name", m.ItemName)
-	w.Float("total", m.Total)
-	w.Float("min_quantity", m.MinQuantity)
-}
-
-func (m *LowStock) DecodeFields(r model.FieldReader) {
-	if v, ok := r.String("item_id"); ok { m.ItemId = v }
-	if v, ok := r.String("item_name"); ok { m.ItemName = v }
-	if v, ok := r.Float("total"); ok { m.Total = v }
-	if v, ok := r.Float("min_quantity"); ok { m.MinQuantity = v }
-}
-
-type LowStockList []*LowStock
-
-func (s *LowStockList) Len() int             { return len(*s) }
-func (s *LowStockList) At(i int) model.Fielder { return (*s)[i] }
-func (s *LowStockList) Append() model.Fielder  { v := &LowStock{}; *s = append(*s, v); return v }
-func (s *LowStockList) IsNil() bool          { return s == nil }
-func (s *LowStockList) EncodeFields(_ model.FieldWriter) {}
-func (s *LowStockList) DecodeFields(_ model.FieldReader) {}
-
-func (m *LowStock) Validate(action byte) error {
-	return model.ValidateFields(action, m)
+// MountOperations offers every entity of the module: the actions its model allows, with crud's validation and the rules written in rule_*.go.
+func (m *Module) MountOperations(reg crud.Registry) {
+	reg.AddStoredEntity(crud.StoredEntity{
+		Model: &SupplyItem{},
+		NewList: func() model.ModelSlice { return &SupplyItemList{} },
+		Store: m.StoreSupplyItem(),
+		Rules: SupplyItemModel.Rules,
+		MFA: SupplyItemModel.MFA,
+		Create: func(a crud.CurrentUser, tx crud.Tx, rec model.Model) (crud.RuleAnswer, error) {
+			return rec.(*SupplyItem).Create(a, tx, m)
+		},
+		Update: func(a crud.CurrentUser, tx crud.Tx, old, next model.Model, fields []string) (crud.RuleAnswer, error) {
+			return next.(*SupplyItem).Update(a, tx, old.(*SupplyItem), fields, m)
+		},
+		Delete: func(a crud.CurrentUser, tx crud.Tx, rec model.Model) (crud.RuleAnswer, error) {
+			return rec.(*SupplyItem).Delete(a, tx, m)
+		},
+	})
+	reg.AddStoredEntity(crud.StoredEntity{
+		Model: &SupplyLocation{},
+		NewList: func() model.ModelSlice { return &SupplyLocationList{} },
+		Store: m.StoreSupplyLocation(),
+		Rules: SupplyLocationModel.Rules,
+		MFA: SupplyLocationModel.MFA,
+		Create: func(a crud.CurrentUser, tx crud.Tx, rec model.Model) (crud.RuleAnswer, error) {
+			return rec.(*SupplyLocation).Create(a, tx, m)
+		},
+		Update: func(a crud.CurrentUser, tx crud.Tx, old, next model.Model, fields []string) (crud.RuleAnswer, error) {
+			return next.(*SupplyLocation).Update(a, tx, old.(*SupplyLocation), fields, m)
+		},
+		Delete: func(a crud.CurrentUser, tx crud.Tx, rec model.Model) (crud.RuleAnswer, error) {
+			return rec.(*SupplyLocation).Delete(a, tx, m)
+		},
+	})
+	reg.AddStoredEntity(crud.StoredEntity{
+		Model: &SupplyBatch{},
+		NewList: func() model.ModelSlice { return &SupplyBatchList{} },
+		Store: m.StoreSupplyBatch(),
+		Rules: SupplyBatchModel.Rules,
+		MFA: SupplyBatchModel.MFA,
+	})
+	reg.AddStoredEntity(crud.StoredEntity{
+		Model: &SupplyStockLevel{},
+		NewList: func() model.ModelSlice { return &SupplyStockLevelList{} },
+		Store: m.StoreSupplyStockLevel(),
+		Rules: SupplyStockLevelModel.Rules,
+		MFA: SupplyStockLevelModel.MFA,
+	})
+	reg.AddStoredEntity(crud.StoredEntity{
+		Model: &SupplyMovement{},
+		NewList: func() model.ModelSlice { return &SupplyMovementList{} },
+		Store: m.StoreSupplyMovement(),
+		Rules: SupplyMovementModel.Rules,
+		MFA: SupplyMovementModel.MFA,
+	})
+	reg.AddStoredEntity(crud.StoredEntity{
+		Model: &SupplyOperation{},
+		NewList: func() model.ModelSlice { return &SupplyOperationList{} },
+		Store: m.StoreSupplyOperation(),
+		Rules: SupplyOperationModel.Rules,
+		MFA: SupplyOperationModel.MFA,
+		Create: func(a crud.CurrentUser, tx crud.Tx, rec model.Model) (crud.RuleAnswer, error) {
+			return rec.(*SupplyOperation).Create(a, tx, m)
+		},
+	})
+	reg.AddReadOnlyEntity(&ExpiringStock{}, func() model.Model { return &ExpiringStock{} }, func(a crud.CurrentUser, args crud.ReadArgs, filter model.Model) (model.ModelSlice, error) {
+		return (&ExpiringStock{}).Read(a, filter.(*ExpiringStock), args, m)
+	})
+	reg.AddReadOnlyEntity(&LowStock{}, func() model.Model { return &LowStock{} }, func(a crud.CurrentUser, args crud.ReadArgs, filter model.Model) (model.ModelSlice, error) {
+		return (&LowStock{}).Read(a, filter.(*LowStock), args, m)
+	})
 }

@@ -2,10 +2,10 @@ package ui
 
 import "webtyp.com/svg"
 
-// ID is the identity of the module's screen: the RBAC prefix on the server and the route of the navigation on the client.
-const ID = "supply"
+// ID es la identidad de la pantalla del módulo: prefijo RBAC en el servidor y ruta de navegación en el cliente.
+const ID = "supply_manager"
 
-// Label is the text of the navigation entry.
+// Label es el texto del ítem de navegación.
 const Label = "Insumos"
 
 const (
