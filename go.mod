@@ -18,7 +18,7 @@ require (
 	webtyp.com/stock v0.1.5
 	webtyp.com/storage v0.2.8
 	webtyp.com/svg v0.3.44
-	webtyp.com/time v0.6.7
+	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.4
 	webtyp.com/view v0.6.100
 )
