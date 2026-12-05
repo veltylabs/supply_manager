@@ -1,3 +1,5 @@
+webtyp.com/buildassets v0.0.1 h1:p80VNn/Yc6n30DIW/OyN6335NCm/OnWNdyXh6OLXBaA=
+webtyp.com/buildassets v0.0.1/go.mod h1:T3CAVDY7RHuXUA/c42kmEaBgahwlWoQDzzcOutcdpCQ=
 webtyp.com/calendar v0.1.0 h1:lI0i74Ghee+fnYDx2P6XFJQKLyJKTeQbg4eT9IK8980=
 webtyp.com/calendar v0.1.0/go.mod h1:lHsVxVDpLBAGKovlPew9d5c0YiMoNQxfUHG8OfXDhHk=
 webtyp.com/country v0.0.2 h1:n7qWj5YvIo8/2YGRwwRumxm+4K04m9pckBzPnp982TE=
@@ -42,8 +44,8 @@ webtyp.com/stock v0.1.5 h1:wvqiHIv80iUo5cqXJGsaHaNZV3/jSagCc8PE1i0ZrUw=
 webtyp.com/stock v0.1.5/go.mod h1:Z5Dwyy7tueY8atT5Vh2gEClJxIBiE49wpvZYGP8PafA=
 webtyp.com/storage v0.2.8 h1:v+wstyP1bjSfIgTN/Xoq0JwC0nr7lfbgsXWWYK0a0Ec=
 webtyp.com/storage v0.2.8/go.mod h1:wI7dY1W2M/P6f51as2uSUthPaeE8pmOz9M3NkPfoZXg=
-webtyp.com/svg v0.3.44 h1:SXZkcHEDtS9I5v4cA+fxjfmFXgmx3EXNUrnQI1mGIPc=
-webtyp.com/svg v0.3.44/go.mod h1:TbM35AVH3kdWxP2grb6QySZaggCNGyam2Jmzk85Mccs=
+webtyp.com/svg v0.3.45 h1:HEPsTHOHBgaHha4TDuPbRnBTd1+ULhhMEk9REDId5sw=
+webtyp.com/svg v0.3.45/go.mod h1:fWSw7MkE0VvmOXkzsxTTZ+derO1q7XzSjF++8ZRWIPA=
 webtyp.com/time v0.6.8 h1:WEFpKYfg4+HvjcWsx/BIk7rYoTDuMeZtKoKXLz2M8iA=
 webtyp.com/time v0.6.8/go.mod h1:x5ac3DVAdZiNQVP4KYhS+vBSQUejGkDOYJfy4zqSaRQ=
 webtyp.com/unixid v0.3.4 h1:IVe5HZMqUi2GgY6TmXloEdTancKb83hG/y31So6Ij6g=

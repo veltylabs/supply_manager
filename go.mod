@@ -1,6 +1,6 @@
 module github.com/veltylabs/supply_manager
 
-go 1.26.8
+go 1.27.4
 
 require (
 	webtyp.com/crud v0.0.22
@@ -17,13 +17,14 @@ require (
 	webtyp.com/router v0.5.13
 	webtyp.com/stock v0.1.5
 	webtyp.com/storage v0.2.8
-	webtyp.com/svg v0.3.44
+	webtyp.com/svg v0.3.45
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.4
 	webtyp.com/view v0.6.100
 )
 
 require (
+	webtyp.com/buildassets v0.0.1 // indirect
 	webtyp.com/calendar v0.1.0 // indirect
 	webtyp.com/country v0.0.2 // indirect
 	webtyp.com/definitioncheck v0.0.3 // indirect
