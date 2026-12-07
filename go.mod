@@ -17,7 +17,7 @@ require (
 	webtyp.com/router v0.5.17
 	webtyp.com/stock v0.1.5
 	webtyp.com/storage v0.2.9
-	webtyp.com/svg v0.3.45
+	webtyp.com/svg v0.3.46
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.4
 	webtyp.com/view v0.6.113
