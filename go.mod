@@ -3,9 +3,9 @@ module github.com/veltylabs/supply_manager
 go 1.27.4
 
 require (
-	webtyp.com/crud v0.0.27
+	webtyp.com/crud v0.0.28
 	webtyp.com/ddl v0.0.62
-	webtyp.com/events v0.1.15
+	webtyp.com/events v0.1.17
 	webtyp.com/fmt v1.0.5
 	webtyp.com/input v0.2.9
 	webtyp.com/lang v0.1.24
@@ -14,13 +14,13 @@ require (
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/notify v0.2.20
 	webtyp.com/orm v0.12.46
-	webtyp.com/router v0.5.16
+	webtyp.com/router v0.5.17
 	webtyp.com/stock v0.1.5
 	webtyp.com/storage v0.2.9
 	webtyp.com/svg v0.3.45
 	webtyp.com/time v0.6.8
 	webtyp.com/unixid v0.3.4
-	webtyp.com/view v0.6.107
+	webtyp.com/view v0.6.113
 )
 
 require (

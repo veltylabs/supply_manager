@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"webtyp.com/crud"
-	"webtyp.com/router/mock"
+	"webtyp.com/router/backend/mock"
 )
 
 // TestMount_MatchesDefinition verifica que crud.Mount acepta el módulo y que cada entidad
