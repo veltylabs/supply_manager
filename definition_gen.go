@@ -4,7 +4,6 @@ package supplymanager
 
 import (
 	"webtyp.com/model"
-	"webtyp.com/orm"
 	"webtyp.com/crud"
 	"webtyp.com/time"
 )
@@ -90,23 +89,6 @@ var SupplyItem_ = struct {
 	UpdatedAt: "updated_at",
 }
 
-func ReadOneSupplyItem(qb *orm.QB, model *SupplyItem) (*SupplyItem, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllSupplyItem(qb *orm.QB) (SupplyItemList, error) {
-	var results SupplyItemList
-	err := qb.ReadAll(
-		func() model.Model { return &SupplyItem{} },
-		func(m model.Model) { results = append(results, m.(*SupplyItem)) },
-	)
-	return results, err
-}
-
 type SupplyLocation struct {
 	Id string
 	TenantId string
@@ -176,23 +158,6 @@ var SupplyLocation_ = struct {
 	RoomId: "room_id",
 	IsActive: "is_active",
 	UpdatedAt: "updated_at",
-}
-
-func ReadOneSupplyLocation(qb *orm.QB, model *SupplyLocation) (*SupplyLocation, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllSupplyLocation(qb *orm.QB) (SupplyLocationList, error) {
-	var results SupplyLocationList
-	err := qb.ReadAll(
-		func() model.Model { return &SupplyLocation{} },
-		func(m model.Model) { results = append(results, m.(*SupplyLocation)) },
-	)
-	return results, err
 }
 
 type SupplyBatch struct {
@@ -272,23 +237,6 @@ var SupplyBatch_ = struct {
 	UpdatedAt: "updated_at",
 }
 
-func ReadOneSupplyBatch(qb *orm.QB, model *SupplyBatch) (*SupplyBatch, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllSupplyBatch(qb *orm.QB) (SupplyBatchList, error) {
-	var results SupplyBatchList
-	err := qb.ReadAll(
-		func() model.Model { return &SupplyBatch{} },
-		func(m model.Model) { results = append(results, m.(*SupplyBatch)) },
-	)
-	return results, err
-}
-
 func (m *SupplyBatch) SchemaExt() []model.FieldExt {
 	return []model.FieldExt{
 		{Field: SupplyBatchModel.Fields[2], Ref: "supply_item", RefColumn: "id", OnDelete: ""},
@@ -365,23 +313,6 @@ var SupplyStockLevel_ = struct {
 	Quantity: "quantity",
 	Revision: "revision",
 	UpdatedAt: "updated_at",
-}
-
-func ReadOneSupplyStockLevel(qb *orm.QB, model *SupplyStockLevel) (*SupplyStockLevel, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllSupplyStockLevel(qb *orm.QB) (SupplyStockLevelList, error) {
-	var results SupplyStockLevelList
-	err := qb.ReadAll(
-		func() model.Model { return &SupplyStockLevel{} },
-		func(m model.Model) { results = append(results, m.(*SupplyStockLevel)) },
-	)
-	return results, err
 }
 
 func (m *SupplyStockLevel) SchemaExt() []model.FieldExt {
@@ -481,23 +412,6 @@ var SupplyMovement_ = struct {
 	Note: "note",
 	CreatedAt: "created_at",
 	CreatedBy: "created_by",
-}
-
-func ReadOneSupplyMovement(qb *orm.QB, model *SupplyMovement) (*SupplyMovement, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllSupplyMovement(qb *orm.QB) (SupplyMovementList, error) {
-	var results SupplyMovementList
-	err := qb.ReadAll(
-		func() model.Model { return &SupplyMovement{} },
-		func(m model.Model) { results = append(results, m.(*SupplyMovement)) },
-	)
-	return results, err
 }
 
 func (m *SupplyMovement) SchemaExt() []model.FieldExt {
@@ -637,23 +551,6 @@ var SupplyOperation_ = struct {
 	ActorId: "actor_id",
 	MovementIds: "movement_ids",
 	CreatedAt: "created_at",
-}
-
-func ReadOneSupplyOperation(qb *orm.QB, model *SupplyOperation) (*SupplyOperation, error) {
-	err := qb.ReadOne()
-	if err != nil {
-		return nil, err
-	}
-	return model, nil
-}
-
-func ReadAllSupplyOperation(qb *orm.QB) (SupplyOperationList, error) {
-	var results SupplyOperationList
-	err := qb.ReadAll(
-		func() model.Model { return &SupplyOperation{} },
-		func(m model.Model) { results = append(results, m.(*SupplyOperation)) },
-	)
-	return results, err
 }
 
 func (m *SupplyOperation) SchemaExt() []model.FieldExt {
