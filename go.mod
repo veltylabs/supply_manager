@@ -9,7 +9,7 @@ require (
 	webtyp.com/fmt v1.0.5
 	webtyp.com/input v0.2.20
 	webtyp.com/lang v0.1.25
-	webtyp.com/layout v0.3.200
+	webtyp.com/layout v0.3.201
 	webtyp.com/model v0.2.37
 	webtyp.com/money v0.2.15
 	webtyp.com/msgtype v0.1.2
@@ -42,14 +42,14 @@ require (
 	webtyp.com/filepath v0.1.3 // indirect
 	webtyp.com/files v0.0.4 // indirect
 	webtyp.com/filetype v0.1.5 // indirect
-	webtyp.com/form v0.4.99 // indirect
+	webtyp.com/form v0.4.100 // indirect
 	webtyp.com/gamepad v0.0.4 // indirect
 	webtyp.com/html v0.0.42 // indirect
 	webtyp.com/icons v0.0.62 // indirect
-	webtyp.com/image v0.1.30 // indirect
+	webtyp.com/image v0.1.35 // indirect
 	webtyp.com/json v0.5.40 // indirect
 	webtyp.com/jsvalue v0.1.6 // indirect
-	webtyp.com/media v0.0.54 // indirect
+	webtyp.com/media v0.0.55 // indirect
 	webtyp.com/preferences v0.0.35 // indirect
 	webtyp.com/print v0.0.6 // indirect
 	webtyp.com/rpc v0.2.63 // indirect
