@@ -30,7 +30,7 @@ require (
 	webtyp.com/base64 v0.0.6 // indirect
 	webtyp.com/buildassets v0.0.1 // indirect
 	webtyp.com/calendar v0.1.1 // indirect
-	webtyp.com/components v0.8.107 // indirect
+	webtyp.com/components v0.8.108 // indirect
 	webtyp.com/context v0.0.23 // indirect
 	webtyp.com/country v0.0.6 // indirect
 	webtyp.com/crypto v0.0.34 // indirect
