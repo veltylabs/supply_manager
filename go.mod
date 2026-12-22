@@ -46,7 +46,7 @@ require (
 	webtyp.com/form v0.4.103 // indirect
 	webtyp.com/gamepad v0.0.5 // indirect
 	webtyp.com/html v0.0.42 // indirect
-	webtyp.com/icons v0.0.65 // indirect
+	webtyp.com/icons v0.0.66 // indirect
 	webtyp.com/image v0.1.38 // indirect
 	webtyp.com/js v0.1.14 // indirect
 	webtyp.com/json v0.5.40 // indirect
