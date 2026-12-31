@@ -11,7 +11,7 @@ require (
 	webtyp.com/lang v0.1.30
 	webtyp.com/layout v0.4.7
 	webtyp.com/model v0.3.2
-	webtyp.com/money v0.2.15
+	webtyp.com/money v0.2.16
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/notify v0.2.29
 	webtyp.com/orm v0.12.88
