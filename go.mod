@@ -13,7 +13,7 @@ require (
 	webtyp.com/model v0.3.2
 	webtyp.com/money v0.2.15
 	webtyp.com/msgtype v0.1.2
-	webtyp.com/notify v0.2.20
+	webtyp.com/notify v0.2.29
 	webtyp.com/orm v0.12.88
 	webtyp.com/router v0.5.32
 	webtyp.com/stock v0.1.6
