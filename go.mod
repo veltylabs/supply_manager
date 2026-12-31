@@ -3,7 +3,7 @@ module github.com/veltylabs/supply_manager
 go 1.27.4
 
 require (
-	webtyp.com/crud v0.1.4
+	webtyp.com/crud v0.1.5
 	webtyp.com/ddl v0.0.71
 	webtyp.com/events v0.1.25
 	webtyp.com/fmt v1.0.6
@@ -14,14 +14,14 @@ require (
 	webtyp.com/money v0.2.18
 	webtyp.com/msgtype v0.1.2
 	webtyp.com/notify v0.2.30
-	webtyp.com/orm v0.13.2
+	webtyp.com/orm v0.13.3
 	webtyp.com/router v0.5.34
 	webtyp.com/stock v0.1.8
 	webtyp.com/storage v0.3.1
-	webtyp.com/svg v0.3.58
+	webtyp.com/svg v0.3.59
 	webtyp.com/time v0.7.2
 	webtyp.com/unixid v0.3.11
-	webtyp.com/view v0.7.5
+	webtyp.com/view v0.7.7
 )
 
 require (
@@ -36,25 +36,25 @@ require (
 	webtyp.com/crypto v0.0.34 // indirect
 	webtyp.com/definitioncheck v0.0.22 // indirect
 	webtyp.com/document v0.0.7 // indirect
-	webtyp.com/dom v0.13.49 // indirect
+	webtyp.com/dom v0.13.50 // indirect
 	webtyp.com/erd v0.0.103 // indirect
-	webtyp.com/escape v0.1.0 // indirect
+	webtyp.com/escape v0.1.2 // indirect
 	webtyp.com/fetch v0.1.36 // indirect
 	webtyp.com/filepath v0.1.3 // indirect
 	webtyp.com/files v0.0.4 // indirect
 	webtyp.com/filetype v0.1.5 // indirect
-	webtyp.com/form v0.4.115 // indirect
+	webtyp.com/form v0.4.116 // indirect
 	webtyp.com/gamepad v0.0.6 // indirect
 	webtyp.com/html v0.0.46 // indirect
-	webtyp.com/icons v0.0.73 // indirect
-	webtyp.com/image v0.1.44 // indirect
+	webtyp.com/icons v0.0.74 // indirect
+	webtyp.com/image v0.1.45 // indirect
 	webtyp.com/js v0.1.15 // indirect
 	webtyp.com/json v0.5.40 // indirect
 	webtyp.com/jsvalue v0.1.30 // indirect
-	webtyp.com/media v0.0.69 // indirect
-	webtyp.com/preferences v0.0.47 // indirect
+	webtyp.com/media v0.0.70 // indirect
+	webtyp.com/preferences v0.0.49 // indirect
 	webtyp.com/print v0.0.7 // indirect
-	webtyp.com/pwa v0.3.5 // indirect
+	webtyp.com/pwa v0.3.6 // indirect
 	webtyp.com/rpc v0.2.76 // indirect
 	webtyp.com/securityevent v0.0.18 // indirect
 	webtyp.com/widget v0.6.62 // indirect
